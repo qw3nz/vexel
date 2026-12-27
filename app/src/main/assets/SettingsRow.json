@@ -1,0 +1,7 @@
+{
+  "_comment": "versionName/versionCode - версия, которую показывает приложение; пусто - берётся из манифеста. newsVersion - чьи заметки показывать в 'Что нового'. funny=false - раздел 'Смешнявки' и все его эффекты выключены (в открытой сборке картинок нет).",
+  "versionName": "",
+  "versionCode": 0,
+  "newsVersion": "",
+  "funny": false
+}

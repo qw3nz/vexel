@@ -1,0 +1,26 @@
+# сборка
+build/
+.gradle/
+*.apk
+*.aab
+*.log
+out/
+# Rust
+native/target/
+native/qwel_native/target/
+# локальные настройки и ключи - НИКОГДА не коммитить
+local.properties
+*.keystore
+*.jks
+*.keystore.provisioned
+keystore.properties
+# архивы и мелкий мусор
+*.zip
+*.b64
+*.orig
+*.rej
+# IDE
+.idea/
+.vscode/
+*.iml
+.DS_Store
