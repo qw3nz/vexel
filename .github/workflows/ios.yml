@@ -9,8 +9,9 @@ concurrency:
 permissions:
   contents: write
 jobs:
-  build:
-    runs-on: macos-15
+  # .ipa для телефона: Intel-машины, потому что на Apple Silicon бывают долгие очереди
+  ipa:
+    runs-on: macos-15-intel
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -18,10 +19,33 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 9.6.0 }
-      - name: Общий код
-        run: python3 ios/gen.py
-      - name: Сборка для симулятора
-        run: gradle -p ios linkDebugExecutableIosSimulatorArm64 --console=plain
+      - run: python3 ios/gen.py
+      - name: Сборка для iPhone
+        run: |
+          gradle -p ios linkReleaseExecutableIosArm64 --console=plain
+          mkdir -p out/Payload
+          sh ios/package.sh ios/build/bin/iosArm64/releaseExecutable/Vexel.kexe iPhoneOS out/Payload
+          (cd out && zip -qry Vexel.ipa Payload)
+      - name: Выложить
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="ios-$GITHUB_RUN_NUMBER"
+          gh release create "$tag" --target "$GITHUB_SHA" --prerelease \
+            --title "iPhone, пробная сборка $GITHUB_RUN_NUMBER" --notes "Ранняя сборка: только просмотр. Ставить через TrollStore." || true
+          gh release upload "$tag" out/Vexel.ipa --clobber
+  # запуск в симуляторе и снимки: нужен Apple Silicon
+  simulator:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 9.6.0 }
+      - run: python3 ios/gen.py
+      - run: gradle -p ios linkDebugExecutableIosSimulatorArm64 --console=plain
       - name: Проверка в симуляторе
         run: |
           mkdir -p out/sim
@@ -39,18 +63,11 @@ jobs:
           done
           data=$(xcrun simctl get_app_container "$dev" github.qwenz.vexel.ios data)
           if [ -f "$data/Documents/crash.txt" ]; then cat "$data/Documents/crash.txt"; cp "$data/Documents/crash.txt" out/; fi
-      - name: Сборка для iPhone
-        run: |
-          gradle -p ios linkReleaseExecutableIosArm64 --console=plain
-          mkdir -p out/Payload
-          sh ios/package.sh ios/build/bin/iosArm64/releaseExecutable/Vexel.kexe iPhoneOS out/Payload
-          (cd out && zip -qry Vexel.ipa Payload)
-      - name: Выложить
-        if: always()
+      - name: Выложить снимки
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          files=$(ls out/*.ipa out/*.png out/*.txt 2>/dev/null || true)
-          [ -n "$files" ] || exit 0
-          gh release create "ios-$GITHUB_RUN_NUMBER" $files --target "$GITHUB_SHA" --prerelease \
-            --title "iPhone, пробная сборка $GITHUB_RUN_NUMBER" --notes "Ранняя сборка: только просмотр. Ставить через TrollStore."
+          tag="ios-$GITHUB_RUN_NUMBER"
+          gh release create "$tag" --target "$GITHUB_SHA" --prerelease \
+            --title "iPhone, пробная сборка $GITHUB_RUN_NUMBER" --notes "Ранняя сборка: только просмотр. Ставить через TrollStore." || true
+          gh release upload "$tag" $(ls out/*.png out/*.txt 2>/dev/null) --clobber
