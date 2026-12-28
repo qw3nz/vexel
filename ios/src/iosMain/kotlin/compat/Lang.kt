@@ -4,10 +4,13 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.round
+import platform.Foundation.NSDate
+import platform.Foundation.timeIntervalSince1970
 
 // То, что общий код берёт из JVM без импорта.
 
 object Math {
+    const val PI: Double = kotlin.math.PI
     fun toRadians(d: Double): Double = d * kotlin.math.PI / 180.0
     fun toDegrees(r: Double): Double = r * 180.0 / kotlin.math.PI
     fun sin(x: Double) = kotlin.math.sin(x)
@@ -21,7 +24,7 @@ object Math {
 }
 
 object System {
-    fun currentTimeMillis(): Long = (platform.Foundation.NSDate().timeIntervalSince1970 * 1000).toLong()
+    fun currentTimeMillis(): Long = (NSDate().timeIntervalSince1970 * 1000).toLong()
     fun nanoTime(): Long = currentTimeMillis() * 1_000_000
 }
 
@@ -100,3 +103,23 @@ fun String.format(vararg args: Any?): String = formatted(this, args)
 fun String.format(locale: Locale, vararg args: Any?): String = formatted(this, args)
 fun String.Companion.format(pattern: String, vararg args: Any?): String = formatted(pattern, args)
 fun String.Companion.format(locale: Locale, pattern: String, vararg args: Any?): String = formatted(pattern, args)
+
+fun <K> MutableMap<K, Int>.merge(key: K, value: Int, combine: (Int, Int) -> Int): Int {
+    val old = this[key]
+    val next = if (old == null) value else combine(old, value)
+    this[key] = next
+    return next
+}
+
+/** Рисование идёт в одном потоке, поэтому хватает одного экземпляра. */
+class ThreadLocal<T>(private val create: () -> T) {
+    private val value: T by lazy(create)
+    fun get(): T = value
+
+    companion object {
+        fun <T> withInitial(create: () -> T) = ThreadLocal(create)
+    }
+}
+
+fun String.lowercase(locale: Locale): String = lowercase()
+fun String.uppercase(locale: Locale): String = uppercase()
