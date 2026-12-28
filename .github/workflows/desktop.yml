@@ -30,12 +30,15 @@ jobs:
         env: { SKIKO_RENDER_API: SOFTWARE, LANG: ru_RU.UTF-8 }
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb imagemagick > /dev/null
-          xvfb-run -s "-screen 0 1280x800x24" bash -c '
-            gradle -p desktop run --no-daemon --console=plain --args="$PWD/desktop/sample/project.json" > run.log 2>&1 &
-            sleep 90; import -window root window.png; kill %1' || true
-          cat run.log | tail -20
+          for shot in "window:template:login" "window-2:template:music"; do
+            export NAME=${shot%%:*} ARG=${shot#*:}
+            xvfb-run -a -s "-screen 0 1280x800x24" bash -c '
+              gradle -p desktop run --no-daemon --console=plain --args="$ARG" > $NAME.log 2>&1 &
+              sleep 90; import -window root $NAME.png; kill %1' || true
+            tail -30 $NAME.log
+          done
       - name: Выложить
         run: |
           gh release create "$TAG" --prerelease --target "$GITHUB_SHA" --title "$TAG" --notes "Сборка для компьютера" || true
           shopt -s nullglob
-          gh release upload "$TAG" desktop/build/compose/binaries/main/*/*.{deb,msi} win[d]ow.png --clobber
+          gh release upload "$TAG" desktop/build/compose/binaries/main/*/*.{deb,msi} win[d]ow*.png --clobber

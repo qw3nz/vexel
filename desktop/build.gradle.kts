@@ -35,11 +35,22 @@ sourceSets.main {
         "github/qwenz/vexel/render/svg/IconLibrary.kt",
         "github/qwenz/vexel/render/svg/SvgImport.kt",
         "github/qwenz/vexel/render/IconUnpack.kt",
+        "androidx/**",
+        // отрисовка документа: тот же код, что на телефоне
+        "github/qwenz/vexel/render/DocRenderer.kt",
+        "github/qwenz/vexel/render/Resources.kt",
+        "github/qwenz/vexel/render/ImageAdjust.kt",
+        "github/qwenz/vexel/render/path/PathData.kt",
+        "github/qwenz/vexel/render/path/ShapePaths.kt",
+        "github/qwenz/vexel/render/glass/Backdrop.kt",
+        "github/qwenz/vexel/render/SkiaCanvas.kt",
+        "github/qwenz/vexel/render/LiquidGlass.kt",
+        "github/qwenz/vexel/data/project/Templates.kt",
         "github/qwenz/vexel/anim/**",
         "github/qwenz/vexel/shapes/**",
     )
     resources.srcDir("../app/src/main/assets")
-    resources.include("lang/**", "icons/**")
+    resources.include("lang/**", "icons/**", "fonts/**")
 }
 
 compose.desktop {

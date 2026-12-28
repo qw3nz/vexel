@@ -1,0 +1,53 @@
+name: iOS build
+on:
+  push:
+    branches: [ios]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 9.6.0 }
+      - name: Общий код
+        run: python3 ios/gen.py
+      - name: Сборка для симулятора
+        run: gradle -p ios linkDebugExecutableIosSimulatorArm64 --console=plain
+      - name: Проверка в симуляторе
+        run: |
+          mkdir -p out/sim
+          sh ios/package.sh ios/build/bin/iosSimulatorArm64/debugExecutable/Vexel.kexe iPhoneSimulator out/sim
+          dev=$(xcrun simctl list devices available | grep -m1 -E "iPhone" | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot "$dev"
+          xcrun simctl bootstatus "$dev" -b
+          xcrun simctl install "$dev" out/sim/Vexel.app
+          for shot in "home:" "login:template:login" "music:template:music"; do
+            name=${shot%%:*}; arg=${shot#*:}
+            xcrun simctl terminate "$dev" github.qwenz.vexel.ios 2>/dev/null || true
+            xcrun simctl launch "$dev" github.qwenz.vexel.ios $arg || true
+            sleep 25
+            xcrun simctl io "$dev" screenshot out/$name.png
+          done
+          data=$(xcrun simctl get_app_container "$dev" github.qwenz.vexel.ios data)
+          if [ -f "$data/Documents/crash.txt" ]; then cat "$data/Documents/crash.txt"; cp "$data/Documents/crash.txt" out/; fi
+      - name: Сборка для iPhone
+        run: |
+          gradle -p ios linkReleaseExecutableIosArm64 --console=plain
+          mkdir -p out/Payload
+          sh ios/package.sh ios/build/bin/iosArm64/releaseExecutable/Vexel.kexe iPhoneOS out/Payload
+          (cd out && zip -qry Vexel.ipa Payload)
+      - name: Выложить
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          files=$(ls out/*.ipa out/*.png out/*.txt 2>/dev/null || true)
+          [ -n "$files" ] || exit 0
+          gh release create "ios-$GITHUB_RUN_NUMBER" $files --target "$GITHUB_SHA" --prerelease \
+            --title "iPhone, пробная сборка $GITHUB_RUN_NUMBER" --notes "Ранняя сборка: только просмотр. Ставить через TrollStore."

@@ -1,17 +1,24 @@
 package android.content
 
+import android.content.res.AssetManager
+import android.net.Uri
 import java.io.File
 
 /** Замена Android-контекста на компьютере: папка данных и файлы из assets, упакованные в ресурсы. */
 class Context(val filesDir: File) {
     val applicationContext: Context get() = this
     val assets = AssetManager()
+    val contentResolver = ContentResolver()
 }
 
-class AssetManager {
-    fun open(path: String): java.io.InputStream =
-        AssetManager::class.java.getResourceAsStream("/$path") ?: throw java.io.FileNotFoundException(path)
+class ContentResolver {
+    fun openInputStream(uri: Uri): java.io.InputStream? = uri.file.inputStream()
+    fun query(uri: Uri, projection: Array<String>, selection: String?, args: Array<String>?, order: String?): Cursor? =
+        Cursor(uri.file.name)
+}
 
-    /** Список файлов в папке ресурсов не нужен: значки перечислены внутри архивов. */
-    fun list(path: String): Array<String> = emptyArray()
+class Cursor(private val name: String) : java.io.Closeable {
+    fun moveToFirst() = true
+    fun getString(column: Int): String? = name
+    override fun close() {}
 }
