@@ -211,7 +211,7 @@ object Components {
     )
 
     /** Все заготовки: классические MD3, Material 3 Expressive и стиль Apple (iOS). */
-    val all: List<ComponentDef> = classic + ExpressiveComponents.list + MoreComponents.list + AppleComponents.list + AppleComponents.glasmio + DesignKit.list
+    val all: List<ComponentDef> = classic + ExpressiveComponents.list + MoreComponents.list + AppleComponents.list + AppleComponents.glasmio + DesignKit.list + Loaders.list
 
     private val byId: Map<String, ComponentDef> by lazy { all.associateBy { it.id } }
 
@@ -232,7 +232,7 @@ object Components {
         "containment" to listOf("card", "card-elevated", "card-outlined", "card-media", "card-expressive", "bottom-sheet", "carousel",
             "list-item", "list-3line", "list-segmented", "list-switch", "list-checkbox", "dialog", "divider", "avatar-stack", "stat-card",
             "empty-state", "pricing-card", "profile-row", "section-title"),
-        "communication" to listOf("snackbar", "tooltip", "badge", "badge-large", "loading", "progress", "progress-circular", "progress-wavy", "banner", "stepper"),
+        "communication" to listOf("snackbar", "tooltip", "badge", "badge-large", "loading", "progress", "progress-circular", "progress-wavy", "banner", "stepper") + Loaders.list.map { it.id },
         "selection" to listOf("chip", "chip-filter", "chip-assist", "chip-input", "segmented", "switch", "switch-off", "switch-icon",
             "checkbox", "checkbox-off", "radio", "radio-off", "slider", "slider-expressive", "slider-wavy", "date-picker"),
         "inputs" to listOf("textfield", "textfield-filled", "textfield-error", "quantity", "otp-field"),

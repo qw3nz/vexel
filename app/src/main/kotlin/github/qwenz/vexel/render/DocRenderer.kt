@@ -14,6 +14,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.asComposePath
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -161,11 +164,41 @@ private fun DrawScope.drawSoft(n: Node, op: Float, shapeCubics: List<Cubic>?) {
     }
 }
 
+/** Обводка слоя со стилем концов, стыков и пунктиром. */
+private fun strokeOf(n: Node, width: Float = n.strokeWidth) = Stroke(
+    width = width,
+    cap = when (n.cap) { 1 -> StrokeCap.Round; 2 -> StrokeCap.Square; else -> StrokeCap.Butt },
+    join = when (n.join) { 1 -> StrokeJoin.Round; 2 -> StrokeJoin.Bevel; else -> StrokeJoin.Miter },
+    pathEffect = if (n.dash > 0f) PathEffect.dashPathEffect(floatArrayOf(n.dash, max(n.dashGap, 0.1f))) else null,
+)
+
+private fun blendModeOf(i: Int): BlendMode = when (i) {
+    1 -> BlendMode.Multiply; 2 -> BlendMode.Screen; 3 -> BlendMode.Overlay
+    4 -> BlendMode.Darken; 5 -> BlendMode.Lighten; 6 -> BlendMode.Difference
+    else -> BlendMode.SrcOver
+}
+
+/** Меняет ли [Node.thicken] этот слой: только у фигур с заливкой. */
+private val Node.thickens: Boolean get() = thicken != 0f && (fill ushr 24) != 0 && kind != NodeKind.TEXT && kind != NodeKind.IMAGE
+
+/** Слой нужно собрать отдельно, чтобы смешать с нижними или срезать края. */
+private val Node.needsLayer: Boolean get() = blend != 0 || (thickens && thicken < 0f)
+
 /**
  * Рисует один слой в координатах документа.
  * [shapeCubics] - подмена контура (для анимации морфинга).
  */
 fun DrawScope.drawNode(n: Node, shapeCubics: List<Cubic>? = null, backdrop: Backdrop? = null, index: Int = -1) {
+    if (n.visible && n.needsLayer) {
+        val r = kotlin.math.hypot(abs(n.w), abs(n.h)) / 2f + n.strokeWidth + abs(n.thicken) + 4f + if (n.hasShadow) n.shadowBlur * 2f + abs(n.shadowDx) + abs(n.shadowDy) else 0f
+        val canvas = drawContext.canvas
+        canvas.saveLayer(Rect(n.cx - r, n.cy - r, n.cx + r, n.cy + r), androidx.compose.ui.graphics.Paint().apply { blendMode = blendModeOf(n.blend) })
+        drawNodeTilted(n, shapeCubics, backdrop, index)
+        canvas.restore()
+    } else drawNodeTilted(n, shapeCubics, backdrop, index)
+}
+
+private fun DrawScope.drawNodeTilted(n: Node, shapeCubics: List<Cubic>?, backdrop: Backdrop?, index: Int) {
     if (n.rotX == 0f && n.rotY == 0f) { drawNodeFlat(n, shapeCubics, backdrop, index); return }
     // 3D: плоский слой наклоняется в перспективе вокруг своего центра
     val m = tiltMatrix(n)
@@ -204,20 +237,20 @@ private fun DrawScope.drawNodeFlat(n: Node, shapeCubics: List<Cubic>?, backdrop:
                 val path = nodeOutline(n)
                 if (n.hasGradient) drawPath(path, gradientBrush(n), alpha = op)
                 else if (hasFill) drawPath(path, withOpacity(n.fill, op))
-                if (hasStroke) drawPath(path, withOpacity(n.stroke, op), style = Stroke(n.strokeWidth))
+                if (hasStroke) drawPath(path, withOpacity(n.stroke, op), style = strokeOf(n))
             } else {
                 val r = min(n.corner, min(n.w, n.h) / 2f)
                 if (n.hasGradient) drawRoundRect(gradientBrush(n), Offset(n.x, n.y), Size(n.w, n.h), CornerRadius(r), alpha = op)
                 else if (hasFill) drawRoundRect(withOpacity(n.fill, op), Offset(n.x, n.y), Size(n.w, n.h), CornerRadius(r))
                 if (hasStroke) drawRoundRect(
                     withOpacity(n.stroke, op), Offset(n.x, n.y), Size(n.w, n.h), CornerRadius(r),
-                    style = Stroke(n.strokeWidth),
+                    style = strokeOf(n),
                 )
             }
             NodeKind.ELLIPSE -> {
                 if (n.hasGradient) drawOval(gradientBrush(n), Offset(n.x, n.y), Size(n.w, n.h), alpha = op)
                 else if (hasFill) drawOval(withOpacity(n.fill, op), Offset(n.x, n.y), Size(n.w, n.h))
-                if (hasStroke) drawOval(withOpacity(n.stroke, op), Offset(n.x, n.y), Size(n.w, n.h), style = Stroke(n.strokeWidth))
+                if (hasStroke) drawOval(withOpacity(n.stroke, op), Offset(n.x, n.y), Size(n.w, n.h), style = strokeOf(n))
             }
             NodeKind.SHAPE -> {
                 val cubics = shapeCubics ?: ShapeLibrary.get(n.shapeId)?.cubics
@@ -230,12 +263,12 @@ private fun DrawScope.drawNodeFlat(n: Node, shapeCubics: List<Cubic>?, backdrop:
                             translate(n.x, n.y) { scale(n.w, n.h, pivot = Offset.Zero) { drawPath(unit, withOpacity(n.fill, op)) } }
                         } else drawPath(cubics.appendTo(Path(), n.x, n.y, n.w, n.h), withOpacity(n.fill, op))
                     }
-                    if (hasStroke) drawPath(cubics.appendTo(Path(), n.x, n.y, n.w, n.h), withOpacity(n.stroke, op), style = Stroke(n.strokeWidth))
+                    if (hasStroke) drawPath(cubics.appendTo(Path(), n.x, n.y, n.w, n.h), withOpacity(n.stroke, op), style = strokeOf(n))
                 }
             }
             NodeKind.TEXT -> drawNodeText(n, op)
             NodeKind.PATH -> if (n.path.isNotEmpty()) {
-                if (!n.hasGradient && !hasStroke) {
+                if (!n.hasGradient && !hasStroke && !n.thickens) {
                     // самый частый случай (иконки): готовый контур единичного квадрата, без пересборки пути каждый кадр
                     if (hasFill) translate(n.x, n.y) { scale(n.w, n.h, pivot = Offset.Zero) { drawPath(n.unitPath(), withOpacity(n.fill, op)) } }
                     return@rotate
@@ -243,7 +276,7 @@ private fun DrawScope.drawNodeFlat(n: Node, shapeCubics: List<Cubic>?, backdrop:
                 val path = n.composePath()
                 if (n.hasGradient) drawPath(path, gradientBrush(n), alpha = op)
                 else if (hasFill) drawPath(path, withOpacity(n.fill, op))
-                if (hasStroke) drawPath(path, withOpacity(n.stroke, op), style = Stroke(n.strokeWidth))
+                if (hasStroke) drawPath(path, withOpacity(n.stroke, op), style = strokeOf(n))
             }
             NodeKind.IMAGE -> {
                 val full = Assets.bitmap(n.asset)
@@ -278,6 +311,15 @@ private fun DrawScope.drawNodeFlat(n: Node, shapeCubics: List<Cubic>?, backdrop:
                     drawRect(Color(0x33888888), Offset(n.x, n.y), Size(n.w, n.h))
                 }
             }
+        }
+        if (n.thickens && op > 0.01f) {
+            // жирнее - обводим контур цветом заливки, тоньше - срезаем той же линией (слой собран отдельно)
+            val outline = nodeOutline(n, shapeCubics)
+            val line = Stroke(abs(n.thicken) * 2f, join = StrokeJoin.Round, cap = StrokeCap.Round)
+            if (n.thicken > 0f) {
+                if (n.hasGradient) drawPath(outline, gradientBrush(n), alpha = op, style = line)
+                else drawPath(outline, withOpacity(n.fill, op), style = line)
+            } else drawPath(outline, Color.Black, style = line, blendMode = BlendMode.Clear)
         }
         // 'жидкое стекло' без шейдера: кромка, блик и тень поверх слоя
         if (n.liquid > 0.01f && op > 0.01f && n.kind != NodeKind.TEXT && n.kind != NodeKind.IMAGE && backdrop?.liquidShader != true && !LiquidGlass.blurOnly) {

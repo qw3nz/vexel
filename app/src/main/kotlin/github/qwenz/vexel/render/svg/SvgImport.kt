@@ -40,6 +40,7 @@ object SvgImport {
     private class St(
         val fill: Int = 0xFF000000.toInt(), val stroke: Int = 0, val strokeW: Float = 1f,
         val opacity: Float = 1f, val evenOdd: Boolean = false, val fillOpacity: Float = 1f, val strokeOpacity: Float = 1f,
+        val cap: Int = 0, val join: Int = 0,
     )
 
     /** Аффинная матрица [a b c d e f]: x' = a x + c y + e, y' = b x + d y + f. */
@@ -178,7 +179,7 @@ object SvgImport {
 
     private fun styleOf(el: Element, parent: St, ctx: Ctx): St {
         val props = HashMap<String, String>()
-        for (k in listOf("fill", "stroke", "stroke-width", "opacity", "fill-opacity", "stroke-opacity", "fill-rule", "color")) {
+        for (k in listOf("fill", "stroke", "stroke-width", "opacity", "fill-opacity", "stroke-opacity", "fill-rule", "color", "stroke-linecap", "stroke-linejoin")) {
             val v = el.getAttribute(k); if (v.isNotEmpty()) props[k] = v
         }
         for (decl in el.getAttribute("style").split(';')) {
@@ -196,6 +197,8 @@ object SvgImport {
             evenOdd = props["fill-rule"]?.let { it.trim() == "evenodd" } ?: parent.evenOdd,
             fillOpacity = props["fill-opacity"]?.toFloatOrNull()?.coerceIn(0f, 1f) ?: parent.fillOpacity,
             strokeOpacity = props["stroke-opacity"]?.toFloatOrNull()?.coerceIn(0f, 1f) ?: parent.strokeOpacity,
+            cap = when (props["stroke-linecap"]?.trim()) { "round" -> 1; "square" -> 2; "butt" -> 0; else -> parent.cap },
+            join = when (props["stroke-linejoin"]?.trim()) { "round" -> 1; "bevel" -> 2; "miter" -> 0; else -> parent.join },
         )
     }
 
@@ -268,13 +271,13 @@ object SvgImport {
         }
     }
 
-    private fun St.copy0(fill: Int) = St(fill, stroke, strokeW, opacity, evenOdd, fillOpacity, strokeOpacity)
+    private fun St.copy0(fill: Int) = St(fill, stroke, strokeW, opacity, evenOdd, fillOpacity, strokeOpacity, cap, join)
 
     private fun nodeBase(kind: NodeKind, name: String, st: St, m: Mat) = Node(
         id = newId(), kind = kind, name = name, x = 0f, y = 0f, w = 1f, h = 1f,
         fill = withAlpha(st.fill, st.fillOpacity), stroke = withAlpha(st.stroke, st.strokeOpacity),
         strokeWidth = if ((st.stroke ushr 24) != 0) (st.strokeW * m.scale).toFloat() else 0f,
-        opacity = st.opacity, evenOdd = st.evenOdd,
+        opacity = st.opacity, evenOdd = st.evenOdd, cap = st.cap, join = st.join,
     )
 
     private fun rect(el: Element, m: Mat, st: St, ctx: Ctx) {

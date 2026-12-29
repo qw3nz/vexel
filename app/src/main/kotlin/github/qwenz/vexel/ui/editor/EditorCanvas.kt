@@ -28,6 +28,8 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -59,6 +61,8 @@ import github.qwenz.vexel.data.scaleNodes
 import github.qwenz.vexel.data.rotate
 import github.qwenz.vexel.data.rotationFor
 import github.qwenz.vexel.data.snapMove
+import github.qwenz.vexel.data.hasLoops
+import github.qwenz.vexel.data.looped
 import github.qwenz.vexel.render.drawNodes
 import github.qwenz.vexel.shapes.ShapeLibrary
 import kotlinx.coroutines.launch
@@ -159,6 +163,13 @@ fun EditorCanvas(
                     }
                 }
             }
+    }
+
+    // зацикленные анимации слоёв (загрузки, вращение): часы идут, только пока такие слои есть на листе
+    var loopTime by remember { mutableStateOf(0L) }
+    val looping = state.nodes.hasLoops()
+    LaunchedEffect(looping) {
+        while (looping) loopTime = androidx.compose.runtime.withFrameMillis { it }
     }
 
     // предпросмотр анимации в редакторе
@@ -595,7 +606,7 @@ fun EditorCanvas(
                 }
             }
             val morphOf: (Node) -> List<Cubic>? = { n -> active[n.id]?.let { a -> a.morph.asCubics(a.progress.value) } ?: state.motionCubics(n) }
-            val shownNodes = state.shownNodes()
+            val shownNodes = state.shownNodes().let { list -> if (looping) list.map { it.looped(loopTime) } else list }
             val backdrop = if (android.os.Build.VERSION.SDK_INT >= 31 && shownNodes.any { it.visible && it.wantsBackdrop() }) {
                 LayerBackdrop(blurLayers, shownNodes, morphOf, Color(state.background), state.width, state.height, state.scale)
             } else null

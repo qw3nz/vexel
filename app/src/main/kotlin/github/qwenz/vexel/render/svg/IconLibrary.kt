@@ -23,7 +23,7 @@ class IconShape(val box: Rect, val path: Path)
  */
 object IconLibrary {
     private lateinit var appContext: Context
-    private val known = listOf("outlined", "rounded", "sharp", "ios")
+    private val known = listOf("outlined", "rounded", "sharp", "ios", "my")
     private val names = HashMap<String, List<String>>()
     private val filled = HashMap<String, Set<String>>()
     private val cache = object : LruCache<String, IconShape>(600) {}
@@ -80,10 +80,10 @@ object IconLibrary {
     }
 
     /** Есть ли что-то из импортированного (для кнопки 'удалить набор'). */
-    fun hasImported(): Boolean = known.any { importedDir(it).list()?.isNotEmpty() == true }
+    fun hasImported(): Boolean = known.filter { it != MyIcons.STYLE }.any { importedDir(it).list()?.isNotEmpty() == true }
 
     fun clearImported() {
-        for (s in known) importedDir(s).deleteRecursively()
+        for (s in known) if (s != MyIcons.STYLE) importedDir(s).deleteRecursively()
         reload()
     }
 

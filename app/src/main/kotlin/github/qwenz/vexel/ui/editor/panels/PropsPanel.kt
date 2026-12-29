@@ -204,6 +204,7 @@ fun PropsPanel(
                 PropSection.PHOTO -> ImageEditControl(state, sel)
                 PropSection.EFFECTS -> {
                     ShadowControl(state, sel)
+                    BlendLoopControl(state, sel)
                     if (noText) BlurControl(state, sel)
                     if (single && github.qwenz.vexel.data.Echo.canEcho(n)) ActionPill(Ico.Layers, tr("echo"), Modifier.fillMaxWidth()) { state.effect = "echo"; onCollapse?.invoke() }
                     if (sel.size == 2 && sel.none { it.kind == NodeKind.TEXT || it.kind == NodeKind.IMAGE })
@@ -325,6 +326,9 @@ private fun PropActions(state: EditorState, sel: List<Node>, onOpenPanel: ((Pane
     }
     val one = sel.singleOrNull()
     val clip = styleClip
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var code by remember { mutableStateOf<github.qwenz.vexel.data.VectorCode.Art?>(null) }
+    var saveIcon by remember { mutableStateOf<github.qwenz.vexel.data.VectorCode.Art?>(null) }
     val extra = buildList<Triple<Ico, String, () -> Unit>> {
         if (one != null) add(Triple(Ico.Style, trOr("style_copy", "Копировать стиль")) { styleClip = one; state.flashMessage(trOr("style_copied", "Стиль скопирован")) })
         if (clip != null) add(Triple(Ico.Fill, trOr("style_paste", "Вставить стиль")) { state.updateSelected { it.withStyleOf(clip) } })
@@ -337,7 +341,19 @@ private fun PropActions(state: EditorState, sel: List<Node>, onOpenPanel: ((Pane
             if (one.rotation == 0f && TextLayout.layout(one).lines.size > 1) add(Triple(Ico.Text, trOr("text_split", "Разбить на строки")) { splitLines(state, one) })
         }
     }
-    for (row in (actions + extra).chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    val vector = buildList<Triple<Ico, String, () -> Unit>> {
+        add(Triple(Ico.Edit, tr("code_get")) {
+            code = github.qwenz.vexel.data.VectorCode.fromNodes(sel)
+            if (code == null) state.flashMessage(tr("code_nothing"))
+        })
+        add(Triple(Ico.Shapes, tr("icon_save")) {
+            saveIcon = github.qwenz.vexel.data.VectorCode.fromNodes(sel)
+            if (saveIcon == null) state.flashMessage(tr("code_nothing"))
+        })
+    }
+    code?.let { art -> github.qwenz.vexel.ui.editor.icons.CodeDialog(art, one?.name ?: state.name, close = { code = null }) }
+    saveIcon?.let { art -> github.qwenz.vexel.ui.editor.icons.SaveIconDialog(context, art, one?.name.orEmpty()) { saveIcon = null } }
+    for (row in (actions + extra + vector).chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for ((ico, label, run) in row) ActionPill(ico, label, Modifier.weight(1f), onClick = run)
         if (row.size == 1) Spacer(Modifier.weight(1f))
     }

@@ -14,7 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import github.qwenz.vexel.ui.common.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -71,7 +70,7 @@ internal fun UpdateBody(m: UpdateModel, popup: Boolean) {
         UpdatePhase.Idle -> Button({ m.check(false) }, Modifier.fillMaxWidth()) { Text(trOr("upd_check", "Проверить обновления")) }
         UpdatePhase.Checking -> Row(verticalAlignment = Alignment.CenterVertically) {
             if (github.qwenz.vexel.ui.common.UiStyle.glasmioOn) io.github.neoruaa.glasmio.scaffold.GlasmioProgressIndicator(Modifier.size(22.dp))
-            else CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 3.dp)
+            else github.qwenz.vexel.ui.common.VexelLoader(Modifier.size(24.dp))
             Spacer(Modifier.width(12.dp))
             Text(trOr("upd_checking", "Проверяю..."), color = cs.onSurface)
         }

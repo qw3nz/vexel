@@ -737,6 +737,7 @@ fun StrokeControl(state: EditorState, sel: List<Node>) {
                 state.updateSelected("sw") { it.copy(strokeWidth = v) }
             }
         }
+        LineStyleControl(state, sel)
     }
 }
 

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -130,6 +129,6 @@ private fun ExportPreview(project: Project, ready: Boolean) {
         val img = shot
         if (img != null) Image(img, null, Modifier.fillMaxSize().clip(adaptiveShape(12.dp)), contentScale = ContentScale.Fit)
         else if (UiStyle.glasmioOn) io.github.neoruaa.glasmio.scaffold.GlasmioProgressIndicator(Modifier.size(28.dp))
-        else CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 3.dp)
+        else github.qwenz.vexel.ui.common.VexelLoader(Modifier.size(32.dp))
     }
 }

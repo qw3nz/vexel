@@ -209,7 +209,13 @@ private fun paintAttrs(n: Node): String {
         sb.append(" stroke=\"").append(hex(n.stroke)).append("\" stroke-width=\"").append(f(n.strokeWidth)).append('"')
         val a = alpha(n.stroke, n.opacity)
         if (a < 0.999f) sb.append(" stroke-opacity=\"").append(f(a)).append('"')
+        if (n.cap != 0) sb.append(" stroke-linecap=\"").append(if (n.cap == 1) "round" else "square").append('"')
+        if (n.join != 0) sb.append(" stroke-linejoin=\"").append(if (n.join == 1) "round" else "bevel").append('"')
+        if (n.dash > 0f) sb.append(" stroke-dasharray=\"").append(f(n.dash)).append(' ').append(f(n.dashGap)).append('"')
+    } else if (n.thicken > 0f && (n.fill ushr 24) != 0 && !n.hasGradient) {
+        sb.append(" stroke=\"").append(hex(n.fill)).append("\" stroke-width=\"").append(f(n.thicken * 2f)).append("\" stroke-linejoin=\"round\"")
     }
+    if (n.blend != 0) sb.append(" style=\"mix-blend-mode:").append(listOf("multiply", "screen", "overlay", "darken", "lighten", "difference")[(n.blend - 1).coerceIn(0, 5)]).append('"')
     if (n.hasShadow || n.softBlur > 0.5f) sb.append(" filter=\"url(#s_").append(n.id).append(")\"")
     return sb.toString()
 }

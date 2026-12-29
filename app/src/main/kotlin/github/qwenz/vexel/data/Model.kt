@@ -121,6 +121,22 @@ data class Node(
     val lay: String = "",
     /** Отступы и вес слоя (или его группы) в раскладке: "id=параметры|...", см. [Layouts]. */
     val mar: String = "",
+    /** Толщина самой фигуры или значка: больше 0 - жирнее, меньше 0 - тоньше (в единицах документа). */
+    val thicken: Float = 0f,
+    /** Концы линий обводки: 0 обрезанные, 1 круглые, 2 квадратные. */
+    val cap: Int = 0,
+    /** Стыки линий: 0 острые, 1 круглые, 2 срезанные. */
+    val join: Int = 0,
+    /** Пунктир обводки: длина штриха (0 - сплошная) и промежутка. */
+    val dash: Float = 0f,
+    val dashGap: Float = 0f,
+    /** Режим наложения: 0 обычный, 1 умножение, 2 экран, 3 перекрытие, 4 темнее, 5 светлее, 6 разница. */
+    val blend: Int = 0,
+    /** Зацикленная анимация слоя, см. [looped]: 0 нет, 1 вращение, 2 пульс, 3 прыжок, 4 затухание, 5 рост по высоте. */
+    val loop: Int = 0,
+    val loopMs: Int = 1000,
+    /** Сдвиг фазы (0..1): у соседних слоёв даёт волну. */
+    val loopPhase: Float = 0f,
 ) {
     val hasCrop: Boolean get() = cropL > 0.001f || cropT > 0.001f || cropR > 0.001f || cropB > 0.001f
     val hasImageAdjust: Boolean get() = imgFilter != 0 || imgBright != 0f || imgContrast != 1f || imgSat != 1f || imgHue != 0f
@@ -359,6 +375,7 @@ fun List<Node>.scaledBy(k: Float, ox: Float, oy: Float): List<Node> {
             cTL = if (n.cTL in 0f..4000f) n.cTL * k else n.cTL, cTR = if (n.cTR in 0f..4000f) n.cTR * k else n.cTR,
             cBR = if (n.cBR in 0f..4000f) n.cBR * k else n.cBR, cBL = if (n.cBL in 0f..4000f) n.cBL * k else n.cBL,
             pressCorner = if (n.pressCorner in 0f..4000f) n.pressCorner * k else n.pressCorner,
+            thicken = n.thicken * k, dash = n.dash * k, dashGap = n.dashGap * k,
             shadowBlur = n.shadowBlur * k, shadowDx = n.shadowDx * k, shadowDy = n.shadowDy * k,
             blur = n.blur * k, softBlur = n.softBlur * k,
             lay = Layouts.scaleSpecs(n.lay, k, ox, oy), mar = Layouts.scaleMars(n.mar, k),

@@ -183,6 +183,12 @@ class ProjectStore(context: Context) {
             if (n.cropT > 0f) put("ct", n.cropT.toDouble())
             if (n.cropR > 0f) put("cr", n.cropR.toDouble())
             if (n.cropB > 0f) put("cb", n.cropB.toDouble())
+            if (n.thicken != 0f) put("tk", n.thicken.toDouble())
+            if (n.cap != 0) put("cap", n.cap)
+            if (n.join != 0) put("join", n.join)
+            if (n.dash > 0f) { put("da", n.dash.toDouble()); put("dg", n.dashGap.toDouble()) }
+            if (n.blend != 0) put("bm", n.blend)
+            if (n.loop != 0) { put("lp", n.loop); put("lpms", n.loopMs); put("lpph", n.loopPhase.toDouble()) }
         }
 
         private fun decodeNode(o: JSONObject) = Node(
@@ -231,6 +237,9 @@ class ProjectStore(context: Context) {
             flipX = o.optBoolean("fx", false), flipY = o.optBoolean("fy", false),
             cropL = o.optDouble("cl", 0.0).toFloat(), cropT = o.optDouble("ct", 0.0).toFloat(),
             cropR = o.optDouble("cr", 0.0).toFloat(), cropB = o.optDouble("cb", 0.0).toFloat(),
+            thicken = o.optDouble("tk", 0.0).toFloat(), cap = o.optInt("cap", 0), join = o.optInt("join", 0),
+            dash = o.optDouble("da", 0.0).toFloat(), dashGap = o.optDouble("dg", 0.0).toFloat(), blend = o.optInt("bm", 0),
+            loop = o.optInt("lp", 0), loopMs = o.optInt("lpms", 1000), loopPhase = o.optDouble("lpph", 0.0).toFloat(),
         )
     }
 }

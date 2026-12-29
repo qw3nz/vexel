@@ -19,7 +19,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import kotlinx.coroutines.Dispatchers
@@ -745,7 +744,7 @@ fun PhotoEditorDialog(state: EditorState, node: Node, onDismiss: () -> Unit) {
                     contentAlignment = Alignment.Center,
                 ) {
                     if (github.qwenz.vexel.ui.common.UiStyle.glasmioOn) io.github.neoruaa.glasmio.scaffold.GlasmioProgressIndicator(color = Color.White)
-                    else CircularProgressIndicator(color = Color.White)
+                    else github.qwenz.vexel.ui.common.VexelLoader(Modifier.size(48.dp), Color.White)
                 }
             }
         }
