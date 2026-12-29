@@ -35,7 +35,7 @@ private val fm get() = NSFileManager.defaultManager
 class File(path: String) {
     val path: String = path.trimEnd('/').ifEmpty { "/" }
 
-    constructor(parent: File, child: String) : this("${parent.path}/$child")
+    constructor(parent: File?, child: String) : this(if (parent == null) child else "${parent.path}/$child")
     constructor(parent: String, child: String) : this("$parent/$child")
 
     val name: String get() = path.substringAfterLast('/')
