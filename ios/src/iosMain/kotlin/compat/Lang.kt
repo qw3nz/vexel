@@ -10,6 +10,8 @@ import platform.Foundation.timeIntervalSince1970
 // То, что общий код берёт из JVM без импорта.
 
 object Math {
+    fun round(x: Float): Int = kotlin.math.floor(x + 0.5f).toInt()
+    fun round(x: Double): Long = kotlin.math.floor(x + 0.5).toLong()
     const val PI: Double = kotlin.math.PI
     fun toRadians(d: Double): Double = d * kotlin.math.PI / 180.0
     fun toDegrees(r: Double): Double = r * 180.0 / kotlin.math.PI

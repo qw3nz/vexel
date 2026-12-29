@@ -12,7 +12,8 @@ SHARED = """data/Model data/TextSpans data/Tone data/Palette data/ProjectColors 
 render/svg/IconLibrary render/svg/SvgImport render/IconUnpack render/DocRenderer render/Resources render/ImageAdjust
 render/path/PathData render/path/ShapePaths render/glass/Backdrop
 data/Clip data/DesignCheck data/Echo data/ProjectStyle render/path/PathOps render/path/Blend render/path/PathCut render/path/PathRaster
-ui/editor/EditorState ui/editor/EditorCanvas ui/editor/Gestures""".split()
+data/project/Library
+ui/editor/EditorState ui/editor/EditorCanvas ui/editor/Gestures ui/editor/motion/PlayFxOverlay""".split()
 DIRS = "data/layout data/play data/components anim shapes".split()
 # замены Android: те же, что у компьютерной версии
 BRIDGES = """android/content/Context android/graphics/Graphics android/net/Uri android/os/Build android/provider/OpenableColumns
@@ -39,6 +40,12 @@ def put(src, rel):
 shutil.rmtree(gen, ignore_errors=True)
 for name in SHARED:
     put(app / f"{name}.kt", f"shared/{name}.kt")
+# из инструментов пера нужны только функции: диалоги в этом файле рисуются Android-обвязкой
+pen = (app / "ui/editor/PenTools.kt").read_text()
+start, end = pen.index("/** Строит контуры"), pen.index("/** Многоугольник и звезда")
+head = "\n".join(l for l in pen[:pen.index("\n/**")].splitlines() if ".ui.common" not in l)
+(gen / "shared/ui/editor").mkdir(parents=True, exist_ok=True)
+(gen / "shared/ui/editor/PenTools.kt").write_text(patch(head + "\n\n" + pen[start:end]))
 for d in DIRS:
     for f in (app / d).rglob("*.kt"):
         put(f, f"shared/{f.relative_to(app)}")

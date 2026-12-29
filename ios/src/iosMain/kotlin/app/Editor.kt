@@ -62,6 +62,7 @@ import github.qwenz.vexel.shapes.ShapeLibrary
 import github.qwenz.vexel.ui.editor.EditorCanvas
 import github.qwenz.vexel.ui.editor.EditorState
 import github.qwenz.vexel.ui.editor.Gestures
+import github.qwenz.vexel.ui.editor.commitPen
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -120,6 +121,15 @@ fun Editor(initial: Project, store: ProjectStore, back: () -> Unit) {
                     Text(it, Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
                 }
             }
+        }
+        if (state.penOn) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                if (state.penFree) "Карандаш: ведите пальцем" else "Перо: ставьте точки", Modifier.weight(1f).padding(start = 12.dp),
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            if (!state.penFree) Action("Замкнуть", state.penClosed) { state.penClosed = !state.penClosed }
+            Action(if (state.penFree) "Готово" else "Добавить") { if (state.penFree) state.cancelPen() else commitPen(state) }
+            if (!state.penFree) Action("Отмена") { state.cancelPen() }
         }
         if (panel != Panel.NONE) Surface(Modifier.fillMaxWidth().height(260.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
             when (panel) {
@@ -239,6 +249,8 @@ private fun AddPanel(state: EditorState, done: () -> Unit) {
                 item { Line("Прямоугольник") { insert(state, NodeKind.RECT, 160f, 96f, "Прямоугольник"); done() } }
                 item { Line("Эллипс") { insert(state, NodeKind.ELLIPSE, 120f, 120f, "Эллипс"); done() } }
                 item { Line("Текст") { insertText(state); done() } }
+                item { Line("Перо") { state.startPen(); done() } }
+                item { Line("Карандаш") { state.startPen(); state.penFree = true; state.penSmooth = true; state.penClosed = false; done() } }
                 items(ShapeLibrary.all) { s ->
                     val name = trOr("shape.${s.id}", s.defaultName)
                     Line(name) { insert(state, NodeKind.SHAPE, 128f, 128f, name, s.id); done() }

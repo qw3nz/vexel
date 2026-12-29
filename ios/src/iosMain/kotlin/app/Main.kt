@@ -2,6 +2,7 @@ package github.qwenz.vexel.ios
 
 import android.content.Context
 import androidx.compose.ui.window.ComposeUIViewController
+import github.qwenz.vexel.data.Library
 import github.qwenz.vexel.data.ProjectStore
 import github.qwenz.vexel.render.installTextMetrics
 import github.qwenz.vexel.render.Assets
@@ -47,6 +48,7 @@ class AppDelegate : UIResponder, UIApplicationDelegateProtocol {
         Assets.init(context)
         Fonts.init(context)
         IconLibrary.init(context)
+        Library.init(context)
         installTextMetrics()
         // для проверки в симуляторе: template:<id> сразу открывает шаблон
         val start = launchArgs.firstOrNull { it.startsWith("template:") }?.let { fromTemplate(it.removePrefix("template:")) }

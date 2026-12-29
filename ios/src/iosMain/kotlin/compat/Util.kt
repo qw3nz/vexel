@@ -40,3 +40,32 @@ class GregorianCalendar(private val year: Int, private val month: Int, private v
         return (y + y / 4 - y / 100 + y / 400 + shift[month] + day) % 7 + 1
     }
 }
+
+/** Тот же генератор, что в java.util.Random: одно зерно даёт те же числа, что на Android. */
+class Random(seed: Long) {
+    private var state = (seed xor 0x5DEECE66DL) and MASK
+
+    private fun next(bits: Int): Int {
+        state = (state * 0x5DEECE66DL + 0xBL) and MASK
+        return (state ushr (48 - bits)).toInt()
+    }
+
+    fun nextFloat(): Float = next(24) / (1 shl 24).toFloat()
+    fun nextDouble(): Double = ((next(26).toLong() shl 27) + next(27)) * (1.0 / (1L shl 53))
+    fun nextBoolean(): Boolean = next(1) != 0
+    fun nextInt(): Int = next(32)
+
+    fun nextInt(bound: Int): Int {
+        require(bound > 0)
+        if (bound and -bound == bound) return ((bound * next(31).toLong()) shr 31).toInt()
+        var bits: Int
+        var value: Int
+        do {
+            bits = next(31)
+            value = bits % bound
+        } while (bits - value + (bound - 1) < 0)
+        return value
+    }
+
+    private companion object { const val MASK = (1L shl 48) - 1 }
+}

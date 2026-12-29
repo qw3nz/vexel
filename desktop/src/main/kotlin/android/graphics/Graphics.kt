@@ -174,6 +174,13 @@ class Paint() {
 
     fun measureText(text: String): Float = font().measureTextWidth(text)
 
+    /** Сколько первых букв помещается в [maxWidth]. */
+    fun breakText(text: String, measureForwards: Boolean, maxWidth: Float, measured: FloatArray?): Int {
+        var n = text.length
+        while (n > 0 && measureText(text.substring(0, n)) > maxWidth) n--
+        return n
+    }
+
     /** Контур букв строки: по глифам, с их обычными ширинами. */
     fun getTextPath(text: String, start: Int, end: Int, x: Float, y: Float, path: Path) {
         val f = font()
