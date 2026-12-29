@@ -110,67 +110,76 @@ def alive(tag):
     if "qwenz" in c:
         print("=== ПАДЕНИЕ после",tag,"==="); print(c[-6000:]); adb("logcat","-c","-b","crash")
 
-adb("logcat","-c")
+import sys
+WHAT=sys.argv[1]
+logfile=open("shots/logcat.txt","wb")
+adb("logcat","-G","16M"); adb("logcat","-c")
+logger=subprocess.Popen(["adb","logcat"],stdout=logfile)
 adb("shell","settings","put","global","hide_error_dialogs","1")
 time.sleep(60)
-start()
-tap("Пустой лист",10); shot("01-editor"); dump("editor"); alive("editor")
+if WHAT=="icons":
+    start()
+    tap("Пустой лист",10)
+    # значки
+    tap("Ещё"); tap("Иконки",40); shot("02-icons",False); dump("icons"); alive("icons")
+    if not find("Нарисовать свою"):
+        swipe(540,1900,540,900); shot("02b-icons")
+    if tap("Нарисовать свою",5):
+        shot("03-studio"); dump("studio")
+        swipe(300,500,800,900); tap("Круг",2); swipe(300,600,700,1000); shot("04-studio-drawn"); alive("studio draw")
+        swipe(540,2000,540,1500); dump("studio2")
+        tap("Сохранить",5); shot("05-after-save"); dump("after save"); alive("save icon")
+    if tap("Из SVG",4):
+        shot("06-paste"); dump("paste"); back()
+        if find("Отмена"): tap("Отмена")
+    alive("paste")
 
-# значки
-tap("Ещё"); tap("Иконки",6); shot("02-icons"); dump("icons"); alive("icons")
-if not find("Нарисовать свою"):
-    swipe(540,1900,540,900); shot("02b-icons")
-if tap("Нарисовать свою",5):
-    shot("03-studio"); dump("studio")
-    swipe(300,500,800,900); tap("Круг",2); swipe(300,600,700,1000); shot("04-studio-drawn"); alive("studio draw")
-    swipe(540,2000,540,1500); dump("studio2")
-    tap("Сохранить",5); shot("05-after-save"); dump("after save"); alive("save icon")
-if tap("Из SVG",4):
-    shot("06-paste"); dump("paste"); back()
-    if find("Отмена"): tap("Отмена")
-alive("paste")
 
-# прямоугольник и свойства
-start()
-tap("Пустой лист",10)
-tap("Ещё"); tap("Прямоугольник",5); shot("07-rect"); dump("rect")
-def section(name):
-    if find(name): return True
-    cur=None
-    for label in ("Заливка","Обводка","Эффекты","Размер","Прозрачность","Скругление","Раскладка","Ещё"):
-        cur=find(label)
-        if cur: break
-    if not cur: return False
-    row=sorted([c for c in clickables() if c[1]<=cur[1]<=c[3]])
-    print("вкладки",row,flush=True)
-    for i in range(len(row)):
-        r=sorted([c for c in clickables() if c[1]<=cur[1]<=c[3]])
-        if i>=len(r): break
-        tapxy((r[i][0]+r[i][2])/2,(r[i][1]+r[i][3])/2,2)
+elif WHAT=="props":
+    # прямоугольник и свойства
+    start()
+    tap("Пустой лист",10)
+    tap("Ещё"); tap("Прямоугольник",5); shot("07-rect"); dump("rect")
+    def section(name):
         if find(name): return True
-    return False
-for name,tag in (("Обводка","08-stroke"),("Эффекты","09-effects"),("Ещё","10-more")):
-    ok=section(name)
-    print("раздел",name,ok)
-    swipe(540,2100,540,1300); shot(tag); dump(tag); alive(tag)
-    if name=="Обводка":
-        for c in clickables():
-            pass
-    if name=="Эффекты":
-        tap("Пульс",3); shot("09b-pulse"); shot("09c-pulse"); alive("loop")
-    swipe(540,1500,540,2100)
-if tap("Код (SVG, Compose, XML)",5):
-    shot("11-code"); dump("code"); tap("Compose",3); shot("12-compose"); tap("Android XML",3); shot("13-xml"); tap("Закрыть",3); alive("code")
-if tap("Сохранить как значок",4):
-    shot("14-save-icon"); tap("Сохранить",4); alive("save from layer")
+        cur=None
+        for label in ("Заливка","Обводка","Эффекты","Размер","Прозрачность","Скругление","Раскладка","Ещё"):
+            cur=find(label)
+            if cur: break
+        if not cur: return False
+        row=sorted([c for c in clickables() if c[1]<=cur[1]<=c[3]])
+        print("вкладки",row,flush=True)
+        for i in range(len(row)):
+            r=sorted([c for c in clickables() if c[1]<=cur[1]<=c[3]])
+            if i>=len(r): break
+            tapxy((r[i][0]+r[i][2])/2,(r[i][1]+r[i][3])/2,2)
+            if find(name): return True
+        return False
+    for name,tag in (("Обводка","08-stroke"),("Эффекты","09-effects"),("Ещё","10-more")):
+        ok=section(name)
+        print("раздел",name,ok)
+        swipe(540,2100,540,1300); shot(tag); dump(tag); alive(tag)
+        if name=="Обводка":
+            for c in clickables():
+                pass
+        if name=="Эффекты":
+            tap("Пульс",3); shot("09b-pulse"); shot("09c-pulse"); alive("loop")
+        swipe(540,1500,540,2100)
+    if tap("Код (SVG, Compose, XML)",5):
+        shot("11-code"); dump("code"); tap("Compose",3); shot("12-compose"); tap("Android XML",3); shot("13-xml"); tap("Закрыть",3); alive("code")
+    if tap("Сохранить как значок",4):
+        shot("14-save-icon"); tap("Сохранить",4); alive("save from layer")
 
-# индикаторы
-start()
-tap("Пустой лист",10)
-tap("Ещё"); tap("Компоненты",8); shot("15-components"); dump("components")
-for i in range(3):
-    if tap("Сообщения",4): break
-    swipe(900,1300,200,1300)
-swipe(540,2000,540,900); shot("16-loaders"); dump("loaders"); alive("loaders")
 
-open("shots/crash.txt","wb").write(adb("logcat","-d","-b","crash"))
+else:
+    # индикаторы
+    start()
+    tap("Пустой лист",10)
+    tap("Ещё"); tap("Компоненты",8); shot("15-components"); dump("components")
+    for i in range(3):
+        if tap("Сообщения",4): break
+        swipe(900,1300,200,1300)
+    swipe(540,2000,540,900); shot("16-loaders"); dump("loaders"); alive("loaders")
+
+
+logger.kill()
