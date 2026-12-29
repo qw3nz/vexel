@@ -188,15 +188,12 @@ elif WHAT=="props":
 else:
     fresh()
     tap("Ещё"); tap("Компоненты",8)
-    for i in range(6):
-        if find("Связь"): break
-        hits=[n for n in nodes() if n.get("text")=="Действия" or n.get("text")=="Контейнеры" or n.get("text")=="Навигация"]
-        y=center(hits[0])[1] if hits else 1617
-        swipe(450,y,750,y,700)
-    tap("Связь",4); shot("30-communication"); dump("communication")
-    for i in range(6):
-        if find("iOS spinner"): break
-        swipe(540,1900,540,1400,700)
-    shot("31-loaders"); dump("loaders")
-    if tap("iOS spinner",5): shot("32-inserted"); shot("33-inserted"); alive("loader")
+    tap("Поиск компонента",3); adb("shell","input","text","spinner"); time.sleep(5)
+    adb("shell","input","keyevent","111"); time.sleep(3)
+    shot("31-search"); dump("search")
+    swipe(540,1160,540,200,600,3); shot("32-search-big"); dump("search big")
+    t=[c for c in clickables() if 400<c[2]-c[0]<560 and c[1]>500 and c[3]<2150]
+    print("карточки",t[:6],flush=True)
+    if t:
+        tapxy((t[0][0]+t[0][2])//2,(t[0][1]+t[0][3])//2,5); shot("33-inserted"); shot("34-inserted"); alive("loader")
 logger.kill()
