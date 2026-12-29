@@ -114,7 +114,7 @@ adb("logcat","-c")
 adb("shell","settings","put","global","hide_error_dialogs","1")
 time.sleep(60)
 start()
-tap("Пустой",10); shot("01-editor"); dump("editor"); alive("editor")
+tap("Пустой лист",10); shot("01-editor"); dump("editor"); alive("editor")
 
 # значки
 tap("Ещё"); tap("Иконки",6); shot("02-icons"); dump("icons"); alive("icons")
@@ -132,7 +132,7 @@ alive("paste")
 
 # прямоугольник и свойства
 start()
-tap("Пустой",10)
+tap("Пустой лист",10)
 tap("Ещё"); tap("Прямоугольник",5); shot("07-rect"); dump("rect")
 def section(name):
     if find(name): return True
@@ -166,7 +166,7 @@ if tap("Сохранить как значок",4):
 
 # индикаторы
 start()
-tap("Пустой",10)
+tap("Пустой лист",10)
 tap("Ещё"); tap("Компоненты",8); shot("15-components"); dump("components")
 for i in range(3):
     if tap("Сообщения",4): break

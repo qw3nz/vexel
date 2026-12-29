@@ -3,7 +3,7 @@ on:
   push:
     branches: ['v32-screens']
 permissions:
-  contents: read
+  contents: write
 jobs:
   screens:
     runs-on: ubuntu-latest
@@ -39,6 +39,12 @@ jobs:
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: adb install -r app/build/outputs/apk/debug/app-debug.apk && python3 ci/screens.py
-      - uses: actions/upload-artifact@v4
+      - name: Скриншоты в ветку screens-v32
         if: always()
-        with: { name: shots, path: shots }
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -d shots ] || exit 0
+          cd shots && git init -q && git checkout -q -b screens-v32 && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "run ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" screens-v32
