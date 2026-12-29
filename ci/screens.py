@@ -127,18 +127,23 @@ def hold(label):
     return p
 
 if WHAT=="icons":
-    fresh()
-    tap("Ещё"); tap("Иконки",20)
+    def expand(): swipe(540,1160,540,200,600,3)
+    def tile():
+        t=[c for c in clickables() if 150<c[2]-c[0]<320 and 150<c[3]-c[1]<360 and c[1]>500 and c[3]<2150]
+        print("плитки",t[:4],flush=True)
+        return ((t[0][0]+t[0][2])//2,(t[0][1]+t[0][3])//2) if t else None
+    fresh(); tap("Ещё"); tap("Иконки",20); expand(); shot("01-gallery")
     if tap("Нарисовать свою",5):
-        shot("03-studio")
-        tap("Круг",2); swipe(250,400,850,1000)
-        tap("Прямоугольник",2); swipe(400,550,700,850)
-        shot("04-studio-drawn"); alive("studio draw")
-        tap("Сохранить",5); alive("save icon")
-    tap("Мои",4); shot("05-my"); dump("my"); alive("my")
-    if hold("icon"):
-        shot("06-code-my"); dump("code my"); tap("Compose",3); shot("07-compose"); tap("Закрыть",3); alive("code from gallery")
-    tap("icon",5); shot("08-inserted"); dump("inserted"); alive("insert own")
+        tap("Круг",2); swipe(250,400,850,1000); tap("Прямоугольник",2); swipe(400,550,700,850)
+        shot("02-studio"); tap("Сохранить",6); shot("03-after-save"); dump("after save"); alive("save")
+    t=tile()
+    if t:
+        swipe(t[0],t[1],t[0],t[1],1000,4); shot("04-code"); dump("code")
+        if tap("Compose",3): shot("05-compose")
+        tap("Закрыть",3); alive("code from gallery")
+        t=tile()
+        if t: tapxy(t[0],t[1],4); shot("06-inserted"); alive("insert own")
+    if tap("Из SVG",4): shot("07-paste"); tap("Отмена",3); alive("paste")
 
 elif WHAT=="props":
     def tabs():
@@ -164,11 +169,12 @@ elif WHAT=="props":
     if tap("Пульс",3): shot("16-pulse"); alive("loop")
 
     openprops()
-    for i in range(3):
-        row,y=tabs()
-        if row: swipe(950,y,150,y,600)
     row,y=tabs()
-    if row: tapxy((row[-1][0]+row[-1][2])/2,y,3)
+    if y:
+        for i in range(2): swipe(950,y,100,y,600)
+        row=sorted([c for c in clickables() if c[1]<=y<=c[3] and c[2]-c[0]<600])
+        print("конец вкладок",row,flush=True)
+        if row: tapxy((row[-1][0]+row[-1][2])/2,y,3)
     shot("17-more"); dump("more")
     for i in range(3):
         if find("Код (SVG, Compose, XML)"): break
@@ -183,11 +189,11 @@ else:
     fresh()
     tap("Ещё"); tap("Компоненты",8)
     for i in range(6):
-        if find("Сообщения"): break
+        if find("Связь"): break
         hits=[n for n in nodes() if n.get("text")=="Действия" or n.get("text")=="Контейнеры" or n.get("text")=="Навигация"]
         y=center(hits[0])[1] if hits else 1617
-        swipe(800,y,450,y,700)
-    tap("Сообщения",4); shot("30-communication"); dump("communication")
+        swipe(450,y,750,y,700)
+    tap("Связь",4); shot("30-communication"); dump("communication")
     for i in range(6):
         if find("iOS spinner"): break
         swipe(540,1900,540,1400,700)
