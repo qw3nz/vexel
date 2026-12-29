@@ -107,6 +107,7 @@ def back():
 
 def alive(tag):
     c=adb("logcat","-d","-b","crash").decode(errors="replace")
+    adb("shell","true")
     if "qwenz" in c:
         print("=== ПАДЕНИЕ после",tag,"==="); print(c[-6000:]); adb("logcat","-c","-b","crash")
 

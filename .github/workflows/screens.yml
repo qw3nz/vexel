@@ -12,6 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         set: [icons, props, loaders]
+        api: [31, 33]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -33,7 +34,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           arch: x86_64
           target: default
           profile: pixel_6
@@ -41,14 +42,14 @@ jobs:
           ram-size: 6144M
           cores: 3
           disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -feature -Vulkan
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: adb install -r app/build/outputs/apk/debug/app-debug.apk && python3 ci/screens.py ${{ matrix.set }}
-      - name: Скриншоты в ветку screens-v32-${{ matrix.set }}
+      - name: Скриншоты в ветку screens-v32-${{ matrix.set }}-${{ matrix.api }}
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           [ -d shots ] || exit 0
-          cd shots && git init -q && git checkout -q -b screens-v32-${{ matrix.set }} && git add -A
+          cd shots && git init -q && git checkout -q -b screens-v32-${{ matrix.set }}-${{ matrix.api }} && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "run ${{ github.run_number }}"
-          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" screens-v32-${{ matrix.set }}
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" screens-v32-${{ matrix.set }}-${{ matrix.api }}
