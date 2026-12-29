@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-14, macos-26, macos-15]
+        os: [macos-26, macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     steps:
@@ -55,3 +55,29 @@ jobs:
           files=$(ls out/*.png out/*.txt out/*.ipa 2>/dev/null || true)
           [ -n "$files" ] || exit 0
           gh release create "ios-build-$GITHUB_RUN_NUMBER-${{ matrix.os }}" $files --target "$GITHUB_SHA" --prerelease --title "iPhone: сборка $GITHUB_RUN_NUMBER" --notes "Редактор. Ставить через TrollStore."
+  # только .ipa, на Intel: у этих машин своя очередь (симулятор arm64 на них не запустить)
+  ipa-intel:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 9.6.0 }
+      - run: python3 ios/gen.py
+      - name: Сборка для iPhone
+        run: |
+          gradle -p ios linkReleaseExecutableIosArm64 --console=plain
+          mkdir -p out/Payload
+          sh ios/package.sh ios/build/bin/iosArm64/releaseExecutable/Vexel.kexe iPhoneOS out/Payload
+          (cd out && zip -qry Vexel.ipa Payload)
+      - name: Выложить
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "ios-ipa-$GITHUB_RUN_NUMBER-${{ matrix.os }}" out/Vexel.ipa --target "$GITHUB_SHA" --prerelease --title "iPhone: сборка $GITHUB_RUN_NUMBER" --notes "Ранняя сборка с редактором, в симуляторе не проверена. Ставить через TrollStore."
