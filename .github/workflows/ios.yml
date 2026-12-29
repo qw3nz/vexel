@@ -32,7 +32,7 @@ jobs:
         run: |
           tag="ios-$GITHUB_RUN_NUMBER"
           gh release create "$tag" --target "$GITHUB_SHA" --prerelease \
-            --title "iPhone, пробная сборка $GITHUB_RUN_NUMBER" --notes "Ранняя сборка: только просмотр. Ставить через TrollStore." || true
+            --title "iPhone, пробная сборка $GITHUB_RUN_NUMBER" --notes "Ранняя сборка с редактором. Ставить через TrollStore." || true
           gh release upload "$tag" out/Vexel.ipa --clobber
   # запуск в симуляторе и снимки: нужен Apple Silicon
   simulator:
@@ -54,7 +54,7 @@ jobs:
           xcrun simctl boot "$dev"
           xcrun simctl bootstatus "$dev" -b
           xcrun simctl install "$dev" out/sim/Vexel.app
-          for shot in "home:" "login:template:login" "music:template:music"; do
+          for shot in "edit:template:login demo" "props:template:login panel:props" "add:template:music panel:add" "layers:template:music panel:layers" "home:"; do
             name=${shot%%:*}; arg=${shot#*:}
             xcrun simctl terminate "$dev" github.qwenz.vexel.ios 2>/dev/null || true
             xcrun simctl launch "$dev" github.qwenz.vexel.ios $arg || true
@@ -69,5 +69,5 @@ jobs:
         run: |
           tag="ios-$GITHUB_RUN_NUMBER"
           gh release create "$tag" --target "$GITHUB_SHA" --prerelease \
-            --title "iPhone, пробная сборка $GITHUB_RUN_NUMBER" --notes "Ранняя сборка: только просмотр. Ставить через TrollStore." || true
+            --title "iPhone, пробная сборка $GITHUB_RUN_NUMBER" --notes "Ранняя сборка с редактором. Ставить через TrollStore." || true
           gh release upload "$tag" $(ls out/*.png out/*.txt 2>/dev/null) --clobber
