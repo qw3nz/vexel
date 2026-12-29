@@ -55,6 +55,7 @@ class AppDelegate : UIResponder, UIApplicationDelegateProtocol {
         launchArgs.firstOrNull { it.startsWith("panel:") }?.let { a ->
             startPanel = Panel.entries.firstOrNull { it.name.equals(a.removePrefix("panel:"), ignoreCase = true) } ?: Panel.NONE
         }
+        startDemo = "demo" in launchArgs
         val window = UIWindow(frame = UIScreen.mainScreen.bounds)
         window.rootViewController = ComposeUIViewController { App(documents, ProjectStore(context), start) }
         window.makeKeyAndVisible()

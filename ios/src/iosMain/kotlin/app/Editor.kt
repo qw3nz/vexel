@@ -73,6 +73,9 @@ enum class Panel { NONE, ADD, LAYERS, PROPS, SCREENS }
 /** Для снимков в симуляторе: аргумент panel:<имя> открывает панель сразу, выделив верхний слой. */
 var startPanel = Panel.NONE
 
+/** Для проверки в симуляторе: аргумент demo добавляет слой, чтобы прошли правка и автосохранение. */
+var startDemo = false
+
 /** Редактор: холст и жесты те же, что на Android; панели свои, компактные под телефон. */
 @Composable
 fun Editor(initial: Project, store: ProjectStore, back: () -> Unit) {
@@ -80,6 +83,7 @@ fun Editor(initial: Project, store: ProjectStore, back: () -> Unit) {
     val gestures = remember { Gestures(android.content.SharedPreferences()) }
     var panel by remember { mutableStateOf(startPanel) }
     LaunchedEffect(state) {
+        if (startDemo) { startDemo = false; delay(3000); insert(state, NodeKind.ELLIPSE, 120f, 120f, "Эллипс") }
         if (startPanel != Panel.NONE) state.nodes.lastOrNull { it.visible && !it.locked }?.let { state.select(setOf(it.id)) }
     }
     var editText by remember { mutableStateOf<String?>(null) }
