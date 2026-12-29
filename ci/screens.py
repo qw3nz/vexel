@@ -119,7 +119,7 @@ adb("shell","settings","put","global","hide_error_dialogs","1")
 time.sleep(60)
 if WHAT=="icons":
     start()
-    tap("Пустой лист",10)
+    tap("Пустой лист",10); tap("Пропустить",3)
     # значки
     tap("Ещё"); tap("Иконки",40); shot("02-icons",False); dump("icons"); alive("icons")
     if not find("Нарисовать свою"):
@@ -138,7 +138,7 @@ if WHAT=="icons":
 elif WHAT=="props":
     # прямоугольник и свойства
     start()
-    tap("Пустой лист",10)
+    tap("Пустой лист",10); tap("Пропустить",3)
     tap("Ещё"); tap("Прямоугольник",5); shot("07-rect"); dump("rect")
     def section(name):
         if find(name): return True
@@ -174,7 +174,7 @@ elif WHAT=="props":
 else:
     # индикаторы
     start()
-    tap("Пустой лист",10)
+    tap("Пустой лист",10); tap("Пропустить",3)
     tap("Ещё"); tap("Компоненты",8); shot("15-components"); dump("components")
     for i in range(3):
         if tap("Сообщения",4): break
