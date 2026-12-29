@@ -123,6 +123,14 @@ fun IconStudio(context: Context, onSaved: () -> Unit, close: () -> Unit) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(tr("icon_studio"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                     TextButton(onClick = close) { Text(tr("close")) }
+                    Button(onClick = {
+                        commitDraft()
+                        if (shapes.isNotEmpty()) {
+                            MyIcons.save(context, name, svgOf(shapes))
+                            Toast.makeText(context, tr("icon_saved"), Toast.LENGTH_SHORT).show()
+                            onSaved(); close()
+                        }
+                    }, enabled = shapes.isNotEmpty() || (draft?.points?.size ?: 0) > 1) { Text(tr("save")) }
                 }
                 val ink = MaterialTheme.colorScheme.onSurface
                 val grid = MaterialTheme.colorScheme.outlineVariant
@@ -198,14 +206,6 @@ fun IconStudio(context: Context, onSaved: () -> Unit, close: () -> Unit) {
                     }
                     if (tool == Tool.RECT) LabeledSlider(tr("icon_round"), round, 0f..8f, f(round)) { round = (it * 2f).roundToInt() / 2f }
                     OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), placeholder = { Text(tr("icon_name")) })
-                    Button(onClick = {
-                        commitDraft()
-                        if (shapes.isNotEmpty()) {
-                            MyIcons.save(context, name, svgOf(shapes))
-                            Toast.makeText(context, tr("icon_saved"), Toast.LENGTH_SHORT).show()
-                            onSaved(); close()
-                        }
-                    }, enabled = shapes.isNotEmpty() || (draft?.points?.size ?: 0) > 1, modifier = Modifier.fillMaxWidth()) { Text(tr("save")) }
                 }
             }
         }

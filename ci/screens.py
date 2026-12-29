@@ -141,49 +141,56 @@ if WHAT=="icons":
     tap("icon",5); shot("08-inserted"); dump("inserted"); alive("insert own")
 
 elif WHAT=="props":
-    fresh()
-    tap("Ещё"); tap("Прямоугольник",5); tap("Свойства",4)
-    # вкладка обводки без подписи: вторая по счёту
-    tapxy(495*1.0 if False else 383,1617,3); dump("stroke")
-    swipe(540,1950,540,1350,700); shot("10-stroke-a"); dump("stroke2")
-    swipe(540,1950,540,1350,700); shot("11-stroke-b")
-    swipe(540,1350,540,1950,700); swipe(540,1350,540,1950,700)
-    swipe(900,1617,200,1617); shot("12-tabs"); dump("tabs")
-    for c in clickables():
-        if c[1]<=1617<=c[3]: print("вкладка",c,flush=True)
-    row=sorted([c for c in clickables() if c[1]<=1617<=c[3]])
-    # эффекты: наложение и движение
-    for c in row:
-        tapxy((c[0]+c[2])/2,1617,2)
-        if find("Эффекты"): break
-    swipe(540,1950,540,1300,700); shot("13-effects"); dump("effects")
-    swipe(540,1950,540,1300,700); shot("14-effects2"); dump("effects2")
-    if tap("Пульс",3): shot("15-pulse"); alive("loop")
-    if tap("Умножение",3): alive("blend")
-    for i in range(3): swipe(540,1350,540,1950,500,1)
+    def tabs():
+        for label in ("Заливка","Обводка","Размер","Скругление","Прозрачность","Эффекты","Раскладка","Ещё"):
+            hits=[n for n in nodes() if n.get("text")==label]
+            if hits:
+                y=center(hits[0])[1]
+                row=sorted([c for c in clickables() if c[1]<=y<=c[3] and c[2]-c[0]<600])
+                if len(row)>=3: return row,y
+        return [],0
+    def openprops():
+        fresh(); tap("Ещё"); tap("Прямоугольник",5); tap("Свойства",4)
+    def pick(i):
+        row,y=tabs(); print("вкладки",len(row),y,flush=True)
+        if row: tapxy((row[i][0]+row[i][2])/2,y,3)
+    def down(n=1):
+        for i in range(n): swipe(540,1950,540,1500,800)
+
+    openprops(); pick(1); shot("10-stroke"); down(); shot("11-stroke-b"); dump("stroke"); alive("stroke")
+    openprops(); pick(5); shot("12-effects"); down(); shot("13-effects-b"); dump("effects")
+    if tap("Умножение",3): shot("14-blend"); alive("blend")
+    down(); shot("15-effects-c"); dump("effects c")
+    if tap("Пульс",3): shot("16-pulse"); alive("loop")
+
+    openprops()
     for i in range(3):
-        row=sorted([c for c in clickables() if c[1]<=1617<=c[3]])
-        swipe(900,1617,150,1617)
-    row=sorted([c for c in clickables() if c[1]<=1617<=c[3]])
-    for c in reversed(row):
-        tapxy((c[0]+c[2])/2,1617,2)
-        if find("Ещё") and (find("Копировать стиль") or find("Выше")): pass
-        for i in range(2): swipe(540,1950,540,1350,600,1)
+        row,y=tabs()
+        if row: swipe(950,y,150,y,600)
+    row,y=tabs()
+    if row: tapxy((row[-1][0]+row[-1][2])/2,y,3)
+    shot("17-more"); dump("more")
+    for i in range(3):
         if find("Код (SVG, Compose, XML)"): break
-    shot("16-more"); dump("more")
+        down()
+    shot("18-more-b"); dump("more b")
     if tap("Код (SVG, Compose, XML)",5):
-        shot("17-code"); dump("code"); tap("Android XML",3); shot("18-xml"); tap("Закрыть",3); alive("code")
+        shot("19-code"); tap("Compose",3); shot("20-compose"); tap("Закрыть",3); alive("code")
     if tap("Сохранить как значок",4):
-        shot("19-save-icon"); tap("Сохранить",4); alive("save from layer")
+        shot("21-save-icon"); tap("Сохранить",4); alive("save from layer")
 
 else:
     fresh()
     tap("Ещё"); tap("Компоненты",8)
-    for i in range(3):
-        if tap("Сообщения",4): break
-        swipe(950,1707,100,1707)
-    shot("20-communication"); dump("communication")
-    for i in range(2): swipe(540,1900,540,900,600)
-    shot("21-loaders"); dump("loaders")
-    if tap("iOS spinner",5): shot("22-inserted"); shot("23-inserted"); alive("loader")
+    for i in range(6):
+        if find("Сообщения"): break
+        hits=[n for n in nodes() if n.get("text")=="Действия" or n.get("text")=="Контейнеры" or n.get("text")=="Навигация"]
+        y=center(hits[0])[1] if hits else 1617
+        swipe(800,y,450,y,700)
+    tap("Сообщения",4); shot("30-communication"); dump("communication")
+    for i in range(6):
+        if find("iOS spinner"): break
+        swipe(540,1900,540,1400,700)
+    shot("31-loaders"); dump("loaders")
+    if tap("iOS spinner",5): shot("32-inserted"); shot("33-inserted"); alive("loader")
 logger.kill()
