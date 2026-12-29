@@ -35,13 +35,13 @@ jobs:
         with:
           api-level: 34
           arch: x86_64
-          target: google_apis
+          target: default
           profile: pixel_6
           disk-size: 4096M
           ram-size: 6144M
           cores: 3
           disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -feature -Vulkan
           script: adb install -r app/build/outputs/apk/debug/app-debug.apk && python3 ci/screens.py ${{ matrix.set }}
       - name: Скриншоты в ветку screens-v32-${{ matrix.set }}
         if: always()

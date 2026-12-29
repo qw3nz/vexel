@@ -139,7 +139,7 @@ elif WHAT=="props":
     # прямоугольник и свойства
     start()
     tap("Пустой лист",10); tap("Пропустить",3)
-    tap("Ещё"); tap("Прямоугольник",5); shot("07-rect"); dump("rect")
+    tap("Ещё"); tap("Прямоугольник",5); shot("07-rect"); tap("Свойства",4); shot("07b-props"); dump("rect")
     def section(name):
         if find(name): return True
         cur=None
