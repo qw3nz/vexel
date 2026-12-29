@@ -1314,5 +1314,6 @@
   "tool_rect": "Rectangle",
   "tool_circle": "Circle",
   "save": "Save",
-  "insert": "Insert"
+  "insert": "Insert",
+  "icon_fill_shape": "Filled shape"
 }
