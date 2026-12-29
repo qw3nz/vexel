@@ -1,7 +1,12 @@
 package android.graphics
 
 import android.content.res.AssetManager
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.asSkiaPath
 import org.jetbrains.skia.BlendMode
 import org.jetbrains.skia.Data
@@ -24,6 +29,8 @@ import org.jetbrains.skia.ColorFilter as SkColorFilter
 import org.jetbrains.skia.Font as SkFont
 import org.jetbrains.skia.Image as SkImage
 import org.jetbrains.skia.Paint as SkPaint
+import org.jetbrains.skia.PathMeasure as SkPathMeasure
+import androidx.compose.ui.geometry.Rect as CRect
 import org.jetbrains.skia.Rect as SkRect
 import org.jetbrains.skia.Shader as SkShader
 import org.jetbrains.skia.Typeface as SkTypeface
@@ -35,6 +42,19 @@ object Color {
     const val BLACK = -16777216
     fun argb(a: Int, r: Int, g: Int, b: Int): Int = (a shl 24) or (r shl 16) or (g shl 8) or b
 }
+
+class RectF(var left: Float = 0f, var top: Float = 0f, var right: Float = 0f, var bottom: Float = 0f) {
+    fun width() = right - left
+    fun height() = bottom - top
+    fun centerX() = (left + right) / 2f
+    fun centerY() = (top + bottom) / 2f
+}
+
+object PorterDuff {
+    enum class Mode { DST_IN, DST_OUT }
+}
+
+class PorterDuffXfermode(internal val mode: PorterDuff.Mode)
 
 class Rect(var left: Int = 0, var top: Int = 0, var right: Int = 0, var bottom: Int = 0) {
     val isEmpty: Boolean get() = left >= right || top >= bottom
@@ -135,6 +155,7 @@ class Paint() {
     var strokeJoin: Join? = null
     var shader: Shader? = null
     var maskFilter: BlurMaskFilter? = null
+    var xfermode: PorterDuffXfermode? = null
 
     constructor(flags: Int) : this() { isAntiAlias = flags and ANTI_ALIAS_FLAG != 0 }
 
@@ -153,6 +174,18 @@ class Paint() {
 
     fun measureText(text: String): Float = font().measureTextWidth(text)
 
+    /** Контур букв строки: по глифам, с их обычными ширинами. */
+    fun getTextPath(text: String, start: Int, end: Int, x: Float, y: Float, path: Path) {
+        val f = font()
+        val glyphs = f.getStringGlyphs(text.substring(start, end))
+        val widths = f.getWidths(glyphs)
+        var at = x
+        for (i in glyphs.indices) {
+            f.getPath(glyphs[i])?.let { path.c.addPath(it.asComposePath(), Offset(at, y)) }
+            at += widths[i]
+        }
+    }
+
     val fontMetrics: FontMetrics get() = font().metrics.let { FontMetrics(it.ascent, it.descent) }
 
     internal fun toSkia(): SkPaint {
@@ -163,6 +196,7 @@ class Paint() {
         p.strokeWidth = strokeWidth
         if (strokeJoin == Join.ROUND) p.strokeJoin = PaintStrokeJoin.ROUND
         p.shader = shader?.sk
+        xfermode?.let { p.blendMode = it.mode.skia() }
         maskFilter?.let { p.maskFilter = MaskFilter.makeBlur(FilterBlurMode.NORMAL, it.sigma) }
         return p
     }
@@ -174,6 +208,8 @@ class Paint() {
         const val SUBPIXEL_TEXT_FLAG = 128
     }
 }
+
+private fun PorterDuff.Mode.skia() = if (this == PorterDuff.Mode.DST_IN) BlendMode.DST_IN else BlendMode.DST_OUT
 
 /** Матрица 3x3 по строкам: [sx kx tx; ky sy ty; p0 p1 p2]. */
 class Matrix {
@@ -188,6 +224,8 @@ class Matrix {
 
     fun preTranslate(x: Float, y: Float) { mul(values, translation(x, y)).copyInto(values) }
     fun postTranslate(x: Float, y: Float) { mul(translation(x, y), values).copyInto(values) }
+
+    fun postScale(x: Float, y: Float) { mul(floatArrayOf(x, 0f, 0f, 0f, y, 0f, 0f, 0f, 1f), values).copyInto(values) }
 
     fun setRotate(degrees: Float, px: Float, py: Float) {
         val a = Math.toRadians(degrees.toDouble())
@@ -223,6 +261,61 @@ class Path(internal val c: androidx.compose.ui.graphics.Path) {
     constructor() : this(androidx.compose.ui.graphics.Path())
     constructor(other: Path) : this(androidx.compose.ui.graphics.Path().apply { addPath(other.c); fillType = other.c.fillType })
 
+    enum class Direction { CW, CCW }
+    enum class Op { DIFFERENCE, INTERSECT, UNION, XOR }
+    enum class FillType { WINDING, EVEN_ODD, INVERSE_WINDING, INVERSE_EVEN_ODD }
+
+    var fillType: FillType
+        get() = if (c.fillType == PathFillType.EvenOdd) FillType.EVEN_ODD else FillType.WINDING
+        set(v) { c.fillType = if (v == FillType.EVEN_ODD || v == FillType.INVERSE_EVEN_ODD) PathFillType.EvenOdd else PathFillType.NonZero }
+
+    val isEmpty: Boolean get() = c.isEmpty
+
+    private fun Direction.compose() =
+        if (this == Direction.CW) androidx.compose.ui.graphics.Path.Direction.Clockwise else androidx.compose.ui.graphics.Path.Direction.CounterClockwise
+
+    fun moveTo(x: Float, y: Float) = c.moveTo(x, y)
+    fun lineTo(x: Float, y: Float) = c.lineTo(x, y)
+    fun close() = c.close()
+    fun addPath(other: Path) = c.addPath(other.c)
+
+    fun addRect(l: Float, t: Float, r: Float, b: Float, dir: Direction) = c.addRect(CRect(l, t, r, b), dir.compose())
+    fun addRect(r: RectF, dir: Direction) = addRect(r.left, r.top, r.right, r.bottom, dir)
+    fun addOval(r: RectF, dir: Direction) = c.addOval(CRect(r.left, r.top, r.right, r.bottom), dir.compose())
+
+    fun addRoundRect(r: RectF, rx: Float, ry: Float, dir: Direction) =
+        addRoundRect(r, floatArrayOf(rx, ry, rx, ry, rx, ry, rx, ry), dir)
+
+    fun addRoundRect(r: RectF, radii: FloatArray, dir: Direction) = c.addRoundRect(
+        RoundRect(
+            r.left, r.top, r.right, r.bottom,
+            CornerRadius(radii[0], radii[1]), CornerRadius(radii[2], radii[3]),
+            CornerRadius(radii[4], radii[5]), CornerRadius(radii[6], radii[7]),
+        ),
+        dir.compose(),
+    )
+
+    fun computeBounds(out: RectF, exact: Boolean) {
+        val b = c.getBounds()
+        out.left = b.left; out.top = b.top; out.right = b.right; out.bottom = b.bottom
+    }
+
+    /** Как на Android: результат операции записывается в этот контур. */
+    fun op(other: Path, op: Op): Boolean {
+        val result = androidx.compose.ui.graphics.Path()
+        val kind = when (op) {
+            Op.DIFFERENCE -> PathOperation.Difference
+            Op.INTERSECT -> PathOperation.Intersect
+            Op.UNION -> PathOperation.Union
+            Op.XOR -> PathOperation.Xor
+        }
+        if (!result.op(c, other.c, kind)) return false
+        c.reset()
+        c.addPath(result)
+        c.fillType = result.fillType
+        return true
+    }
+
     fun transform(m: Matrix) {
         val v = m.values
         val cm = androidx.compose.ui.graphics.Matrix()
@@ -230,6 +323,21 @@ class Path(internal val c: androidx.compose.ui.graphics.Path) {
         cm[0, 1] = v[3]; cm[1, 1] = v[4]; cm[3, 1] = v[5]
         c.transform(cm)
     }
+}
+
+/** Длина и точки контура, по одному замкнутому куску за раз. */
+class PathMeasure(path: Path, forceClosed: Boolean) {
+    private val sk = SkPathMeasure(path.c.asSkiaPath(), forceClosed)
+    val length: Float get() = sk.length
+
+    fun getPosTan(distance: Float, pos: FloatArray?, tan: FloatArray?): Boolean {
+        val p = sk.getPosition(distance) ?: return false
+        pos?.let { it[0] = p.x; it[1] = p.y }
+        tan?.let { out -> sk.getTangent(distance)?.let { out[0] = it.x; out[1] = it.y } }
+        return true
+    }
+
+    fun nextContour(): Boolean = sk.nextContour()
 }
 
 class Bitmap(internal val sk: SkBitmap) {
@@ -243,6 +351,14 @@ class Bitmap(internal val sk: SkBitmap) {
     val height: Int get() = sk.height
 
     internal fun image(): SkImage = SkImage.makeFromBitmap(sk)
+
+    fun copy(config: Config, mutable: Boolean): Bitmap = createBitmap(this)
+
+    fun getPixel(x: Int, y: Int): Int = sk.getColor(x, y)
+
+    fun getPixels(out: IntArray, offset: Int, stride: Int, x: Int, y: Int, width: Int, height: Int) {
+        for (row in 0 until height) for (col in 0 until width) out[offset + row * stride + col] = sk.getColor(x + col, y + row)
+    }
 
     fun compress(format: CompressFormat, quality: Int, out: OutputStream): Boolean {
         val data = image().encodeToData(EncodedImageFormat.PNG, quality) ?: return false
@@ -264,6 +380,19 @@ class Bitmap(internal val sk: SkBitmap) {
             b.allocPixels(ImageInfo.makeN32Premul(width, height))
             b.erase(0)
             return Bitmap(b)
+        }
+
+        fun createBitmap(src: Bitmap): Bitmap = createBitmap(src, 0, 0, src.width, src.height)
+
+        fun createBitmap(colors: IntArray, width: Int, height: Int, config: Config): Bitmap {
+            val out = createBitmap(width, height, config)
+            val canvas = SkCanvas(out.sk)
+            val p = SkPaint().apply { isAntiAlias = false; blendMode = BlendMode.SRC }
+            for (y in 0 until height) for (x in 0 until width) {
+                p.color = colors[y * width + x]
+                canvas.drawRect(SkRect.makeXYWH(x.toFloat(), y.toFloat(), 1f, 1f), p)
+            }
+            return out
         }
 
         fun createBitmap(src: Bitmap, x: Int, y: Int, width: Int, height: Int): Bitmap {
@@ -310,9 +439,12 @@ class Canvas(bitmap: Bitmap) {
     fun drawBitmap(bitmap: Bitmap, left: Float, top: Float, paint: Paint) {
         val p = SkPaint()
         if (bitmap.alphaOnly) p.colorFilter = SkColorFilter.makeBlend(paint.color, BlendMode.SRC_IN)
+        paint.xfermode?.let { p.blendMode = it.mode.skia() }
         paint.maskFilter?.let { p.imageFilter = ImageFilter.makeBlur(it.sigma, it.sigma, FilterTileMode.DECAL) }
         sk.drawImage(bitmap.image(), left, top, p)
     }
+
+    fun drawPath(path: Path, paint: Paint) { sk.drawPath(path.skia(), paint.toSkia()) }
 }
 
 internal fun Path.skia() = c.asSkiaPath()

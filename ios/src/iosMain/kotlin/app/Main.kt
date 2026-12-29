@@ -2,6 +2,7 @@ package github.qwenz.vexel.ios
 
 import android.content.Context
 import androidx.compose.ui.window.ComposeUIViewController
+import github.qwenz.vexel.data.ProjectStore
 import github.qwenz.vexel.render.installTextMetrics
 import github.qwenz.vexel.render.Assets
 import github.qwenz.vexel.render.Fonts
@@ -49,8 +50,11 @@ class AppDelegate : UIResponder, UIApplicationDelegateProtocol {
         installTextMetrics()
         // для проверки в симуляторе: template:<id> сразу открывает шаблон
         val start = launchArgs.firstOrNull { it.startsWith("template:") }?.let { fromTemplate(it.removePrefix("template:")) }
+        launchArgs.firstOrNull { it.startsWith("panel:") }?.let { a ->
+            startPanel = Panel.entries.firstOrNull { it.name.equals(a.removePrefix("panel:"), ignoreCase = true) } ?: Panel.NONE
+        }
         val window = UIWindow(frame = UIScreen.mainScreen.bounds)
-        window.rootViewController = ComposeUIViewController { App(documents, start) }
+        window.rootViewController = ComposeUIViewController { App(documents, ProjectStore(context), start) }
         window.makeKeyAndVisible()
         mainWindow = window
         return true

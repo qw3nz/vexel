@@ -10,7 +10,9 @@ desk = root / "desktop/src/main/kotlin"
 
 SHARED = """data/Model data/TextSpans data/Tone data/Palette data/ProjectColors data/project/ProjectStore data/project/Templates
 render/svg/IconLibrary render/svg/SvgImport render/IconUnpack render/DocRenderer render/Resources render/ImageAdjust
-render/path/PathData render/path/ShapePaths render/glass/Backdrop""".split()
+render/path/PathData render/path/ShapePaths render/glass/Backdrop
+data/Clip data/DesignCheck data/Echo data/ProjectStyle render/path/PathOps render/path/Blend render/path/PathCut render/path/PathRaster
+ui/editor/EditorState ui/editor/EditorCanvas ui/editor/Gestures""".split()
 DIRS = "data/layout data/play data/components anim shapes".split()
 # замены Android: те же, что у компьютерной версии
 BRIDGES = """android/content/Context android/graphics/Graphics android/net/Uri android/os/Build android/provider/OpenableColumns
@@ -28,7 +30,11 @@ def patch(text):
 def put(src, rel):
     dst = gen / rel
     dst.parent.mkdir(parents=True, exist_ok=True)
-    dst.write_text(patch(src.read_text()))
+    text = src.read_text()
+    # холст редактора подписывает фреймы «родным» холстом: на Skia это расширение из render
+    if src.name == "EditorCanvas.kt":
+        text = text.replace("import github.qwenz.vexel.render.drawNodes", "import github.qwenz.vexel.render.drawNodes\nimport github.qwenz.vexel.render.drawText")
+    dst.write_text(patch(text))
 
 shutil.rmtree(gen, ignore_errors=True)
 for name in SHARED:
