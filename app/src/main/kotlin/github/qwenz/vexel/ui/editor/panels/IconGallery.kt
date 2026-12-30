@@ -100,7 +100,8 @@ fun IconGallery(state: EditorState, onPickIcon: ((style: String, name: String, f
     var studio by remember { mutableStateOf(false) }
     var paste by remember { mutableStateOf(false) }
     var code by remember { mutableStateOf<String?>(null) }
-    var style by remember(rev, libVersion) { mutableStateOf(IconLibrary.styles.firstOrNull() ?: "outlined") }
+    var style by remember { mutableStateOf(IconLibrary.styles.firstOrNull() ?: "outlined") }
+    if (style !in IconLibrary.styles) style = IconLibrary.styles.firstOrNull() ?: "outlined"
     var fill by remember { mutableStateOf(false) }
     val all = remember(style, rev, libVersion) { IconLibrary.names(style) }
     val shown = remember(all, query) {

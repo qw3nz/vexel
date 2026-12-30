@@ -1288,14 +1288,14 @@
   "loop_fade": "Мерцание",
   "loop_grow": "Рост",
   "loop_period": "Период",
-  "code_get": "Код (SVG, Compose, XML)",
+  "code_get": "Код",
   "code_get_short": "Код",
   "code_title": "Код",
   "code_copy": "Копировать",
   "code_share": "Отправить",
   "code_nothing": "Здесь нет фигур, из которых получается код",
   "code_skipped": "Не вошло элементов: %d",
-  "icon_save": "Сохранить как значок",
+  "icon_save": "В значки",
   "icon_saved": "Значок сохранён в «Мои»",
   "icon_name": "Название значка",
   "icon_style_my": "Мои",
@@ -1314,5 +1314,6 @@
   "tool_rect": "Прямоугольник",
   "tool_circle": "Круг",
   "save": "Сохранить",
-  "insert": "Вставить"
+  "insert": "Вставить",
+  "icon_fill_shape": "Заливка фигуры"
 }

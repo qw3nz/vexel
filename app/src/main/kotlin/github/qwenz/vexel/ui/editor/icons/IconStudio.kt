@@ -7,9 +7,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -99,6 +100,7 @@ private fun composePath(s: Stroked, k: Float): Path =
     androidx.compose.ui.graphics.vector.PathParser().parsePathString(pathData(s.copy(points = s.points.map { it * k }, round = s.round * k))).toPath()
 
 /** Мастерская значков: рисуем на сетке 24x24, сохраняем в набор «Мои». */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun IconStudio(context: Context, onSaved: () -> Unit, close: () -> Unit) {
     val shapes = remember { mutableStateListOf<Stroked>() }
@@ -119,8 +121,16 @@ fun IconStudio(context: Context, onSaved: () -> Unit, close: () -> Unit) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
             Column(Modifier.systemBarsPadding().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(tr("icon_studio"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                    Text(tr("icon_studio"), style = MaterialTheme.typography.titleMedium, maxLines = 1, modifier = Modifier.weight(1f))
                     TextButton(onClick = close) { Text(tr("close")) }
+                    Button(onClick = {
+                        commitDraft()
+                        if (shapes.isNotEmpty()) {
+                            MyIcons.save(context, name, svgOf(shapes))
+                            Toast.makeText(context, tr("icon_saved"), Toast.LENGTH_SHORT).show()
+                            onSaved(); close()
+                        }
+                    }, enabled = shapes.isNotEmpty() || (draft?.points?.size ?: 0) > 1) { Text(tr("save")) }
                 }
                 val ink = MaterialTheme.colorScheme.onSurface
                 val grid = MaterialTheme.colorScheme.outlineVariant
@@ -178,11 +188,11 @@ fun IconStudio(context: Context, onSaved: () -> Unit, close: () -> Unit) {
                     draft?.takeIf { it.tool == Tool.POLY }?.points?.forEach { drawCircle(accent, 6f, it * k) }
                 }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for (t in Tool.entries) FilterChip(selected = tool == t, onClick = { commitDraft(); tool = t }, label = { Text(tr(t.key)) })
                     }
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = filled, onClick = { filled = !filled }, label = { Text(tr("icon_filled")) })
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = filled, onClick = { filled = !filled }, label = { Text(tr("icon_fill_shape")) })
                         FilterChip(selected = snap, onClick = { snap = !snap }, label = { Text(tr("icon_snap")) })
                         if (draft?.tool == Tool.POLY) TextButton(onClick = { commitDraft() }) { Text(tr("icon_finish_line")) }
                         TextButton(onClick = { if (draft != null) draft = null else shapes.removeLastOrNull() }, enabled = draft != null || shapes.isNotEmpty()) { Text(tr("undo")) }
@@ -196,14 +206,6 @@ fun IconStudio(context: Context, onSaved: () -> Unit, close: () -> Unit) {
                     }
                     if (tool == Tool.RECT) LabeledSlider(tr("icon_round"), round, 0f..8f, f(round)) { round = (it * 2f).roundToInt() / 2f }
                     OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), placeholder = { Text(tr("icon_name")) })
-                    Button(onClick = {
-                        commitDraft()
-                        if (shapes.isNotEmpty()) {
-                            MyIcons.save(context, name, svgOf(shapes))
-                            Toast.makeText(context, tr("icon_saved"), Toast.LENGTH_SHORT).show()
-                            onSaved(); close()
-                        }
-                    }, enabled = shapes.isNotEmpty() || (draft?.points?.size ?: 0) > 1, modifier = Modifier.fillMaxWidth()) { Text(tr("save")) }
                 }
             }
         }

@@ -1288,14 +1288,14 @@
   "loop_fade": "Fade",
   "loop_grow": "Grow",
   "loop_period": "Period",
-  "code_get": "Code (SVG, Compose, XML)",
+  "code_get": "Code",
   "code_get_short": "Code",
   "code_title": "Code",
   "code_copy": "Copy",
   "code_share": "Share",
   "code_nothing": "Nothing here can be turned into code",
   "code_skipped": "Elements left out: %d",
-  "icon_save": "Save as icon",
+  "icon_save": "To icons",
   "icon_saved": "Icon saved to My icons",
   "icon_name": "Icon name",
   "icon_style_my": "My",
@@ -1314,5 +1314,6 @@
   "tool_rect": "Rectangle",
   "tool_circle": "Circle",
   "save": "Save",
-  "insert": "Insert"
+  "insert": "Insert",
+  "icon_fill_shape": "Filled shape"
 }
