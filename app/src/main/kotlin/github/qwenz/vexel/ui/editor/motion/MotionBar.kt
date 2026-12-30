@@ -1,5 +1,11 @@
 package github.qwenz.vexel.ui.editor
 
+import kotlin.math.roundToInt
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -12,7 +18,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -93,11 +100,22 @@ fun MotionBar(state: EditorState, onVideo: () -> Unit) {
         if (slot != null && sel.isNotEmpty() && slot.target != state.motionTarget) state.openSlot(null)
     }
     val slot = state.motionSlot()
-    val maxH = (LocalConfiguration.current.screenHeightDp * 0.34f).dp
+    // высота содержимого постоянная: панель не прыгает между списком, слотом и записью
+    val bodyH = (LocalConfiguration.current.screenHeightDp * 0.29f).dp
+
+    // лист помещается в место над панелью, чтобы слой было видно и его можно было тащить; при выходе вид возвращается
+    val density = LocalDensity.current
+    val statusTop = WindowInsets.statusBars.getTop(density).toFloat()
+    var panelTop by remember { mutableIntStateOf(0) }
+    LaunchedEffect(panelTop, state.viewSize) {
+        val d = density.density
+        if (panelTop > 0) state.fit(topInset = statusTop + 60 * d, bottomInset = state.viewSize.height - panelTop + 56 * d, padding = 8 * d)
+    }
+    DisposableEffect(state) { onDispose { state.fitted = false } }
 
     GlassSurface(
         if (github.qwenz.vexel.ui.common.UiStyle.modern) MaterialTheme.shapes.extraLarge else RoundedCornerShape(28.dp),
-        Modifier.fillMaxWidth(), GlassStyle.Panel,
+        Modifier.fillMaxWidth().onGloballyPositioned { panelTop = it.boundsInRoot().top.roundToInt() }, GlassStyle.Panel,
         classicColor = MaterialTheme.colorScheme.surfaceContainerLow,
         classicElevation = if (github.qwenz.vexel.ui.common.UiStyle.modern) 3.dp else 6.dp,
     ) {
@@ -125,7 +143,7 @@ fun MotionBar(state: EditorState, onVideo: () -> Unit) {
             }
             TimeRuler(state)
             Column(
-                Modifier.heightIn(max = maxH).iosEdgeFade(top = 0.dp, bottom = 0.dp, ramp = 10.dp).verticalScroll(rememberScrollState()),
+                Modifier.height(bodyH).iosEdgeFade(top = 0.dp, bottom = 0.dp, ramp = 10.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 when {
