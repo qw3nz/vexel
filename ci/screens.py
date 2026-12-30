@@ -151,10 +151,8 @@ if WHAT=="tabs":
 elif WHAT=="comp":
     for tag,label in (("bar","Navigation bar"),("flex","Navigation bar (flexible)")):
         fresh(); tap("Ещё"); tap("Компоненты",4); dump("панель")
-        tap("Навигация",3)
-        for i in range(8):
-            if has(label): break
-            swipe(540,2100,540,1500,500,1)
+        tap("Поиск компонента",4)
+        adb("shell","input","text","flexible" if tag=="flex" else "Navigation%sbar"); time.sleep(3); back()
         shot(tag+"-0-list"); tap(label,4); shot(tag+"-1-inserted"); dump("вставлен")
         if not tap("Играть",4):
             tap("Ещё"); tap("Играть",4)
