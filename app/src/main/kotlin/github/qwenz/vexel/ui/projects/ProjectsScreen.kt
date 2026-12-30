@@ -341,7 +341,7 @@ fun ProjectsScreen(controller: AppController, onOpen: (Project) -> Unit) {
         if (!controller.win11 && !controller.terminal) {
             if (github.qwenz.vexel.ui.common.UiStyle.modern) {
                 // новый дизайн: обычная нижняя навигация Material 3
-                github.qwenz.vexel.ui.common.SlidingNavBar(
+                github.qwenz.vexel.ui.common.MaterialNavBar(
                     listOf(Ico.Home to tr("home_tab"), Ico.Folder to tr("projects_tab"), Ico.Settings to tr("settings")),
                     selected = tab, onSelect = { tab = it }, modifier = Modifier.align(Alignment.BottomCenter),
                 )
