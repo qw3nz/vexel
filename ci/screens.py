@@ -148,6 +148,31 @@ if WHAT=="tabs":
     mid_tab("Проекты","02-mid"); shot("03-projects")
     mid_tab("Настройки","04-mid"); shot("05-settings")
 
+elif WHAT=="comp":
+    for tag,label in (("bar","Navigation bar"),("flex","Navigation bar (flexible)")):
+        fresh(); tap("Ещё"); tap("Компоненты",4); dump("панель")
+        tap("Навигация",3)
+        for i in range(8):
+            if has(label): break
+            swipe(540,2100,540,1500,500,1)
+        shot(tag+"-0-list"); tap(label,4); shot(tag+"-1-inserted"); dump("вставлен")
+        if not tap("Играть",4):
+            tap("Ещё"); tap("Играть",4)
+        shot(tag+"-2-play")
+        first=adb("exec-out","screencap","-p")
+        hit=None
+        for y in range(700,2100,70):
+            adb("shell","input","tap","850",str(y)); time.sleep(1.5)
+            now=adb("exec-out","screencap","-p")
+            if len(now)!=len(first) and now!=first: hit=y
+            if hit: break
+        print(tag,"попали по y =",hit,flush=True)
+        time.sleep(2); shot(tag+"-3-third",False)
+        if hit:
+            adb("shell","input","tap","230",str(hit))
+            shot(tag+"-4-mid",False); time.sleep(2); shot(tag+"-5-first",False)
+        alive(tag)
+
 else:
     openmotion(); shot("40-list"); dump("list")
     tap("+ Новый пустой слот"); shot("41-empty"); dump("empty")

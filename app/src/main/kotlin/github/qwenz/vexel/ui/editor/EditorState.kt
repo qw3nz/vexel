@@ -65,6 +65,8 @@ class EditorState(initial: Project) {
     var play by mutableStateOf(false)
     val playTarget = androidx.compose.runtime.mutableStateMapOf<String, Float>()
     val playShown = androidx.compose.runtime.mutableStateMapOf<String, Float>()
+    /** Навигация Material 3: группа -> (прежний пункт, доля раскрытия индикатора на новом). */
+    val playGrow = androidx.compose.runtime.mutableStateMapOf<String, Pair<Int, Float>>()
     val playKind = HashMap<String, String>()
     var playTime by mutableStateOf(0f)
     /** Тянучее стекло: смещение пальца от центра слоя (документ) и скорость возврата; удерживаемые слои. */
@@ -91,7 +93,7 @@ class EditorState(initial: Project) {
     private var recKeep = false
 
     /** Слои так, как они сейчас показаны в игре (с учётом состояний компонентов). */
-    fun shownNodes(): List<Node> = if (!play && motionOn && !motion.isEmpty) github.qwenz.vexel.data.PlayMode.withBasePress(motionFrame(motionTime), tone) else if (!play) github.qwenz.vexel.data.PlayMode.withBasePress(nodes, tone) else github.qwenz.vexel.data.PlayMode.apply(if (motion.isEmpty) nodes else motionFrame(motionTime), playShown, tone, playTime, playPull, playPress, playVel)
+    fun shownNodes(): List<Node> = if (!play && motionOn && !motion.isEmpty) github.qwenz.vexel.data.PlayMode.withBasePress(motionFrame(motionTime), tone) else if (!play) github.qwenz.vexel.data.PlayMode.withBasePress(nodes, tone) else github.qwenz.vexel.data.PlayMode.apply(if (motion.isEmpty) nodes else motionFrame(motionTime), playShown, tone, playTime, playPull, playPress, playVel, playGrow)
         .let { l -> if (playVis.isEmpty() && playAppear.isEmpty()) l else l.map { n ->
             val ap = playAppear[n.id]
             if (ap != null) github.qwenz.vexel.data.AppearAnim.apply(n, ap) else playVis[n.id]?.let { v -> n.copy(visible = v) } ?: n
@@ -137,7 +139,7 @@ class EditorState(initial: Project) {
 
     fun startPlay() {
         clearSelection()
-        playTarget.clear(); playShown.clear(); playKind.clear(); playTime = 0f
+        playTarget.clear(); playShown.clear(); playGrow.clear(); playKind.clear(); playTime = 0f
         playPull.clear(); playPullV.clear(); playHold.clear(); playPressT.clear(); playPress.clear()
         playVel.clear(); playRelease.clear(); playFreeze = false
         if (!recKeep) { recording = false; recTouch = null }
@@ -145,7 +147,8 @@ class EditorState(initial: Project) {
         motionOn = false; motionTime = 0f; motionPlaying = motion.tracks.isNotEmpty()
         for (w in github.qwenz.vexel.data.PlayMode.widgets(nodes)) {
             val v = github.qwenz.vexel.data.PlayMode.initial(w)
-            playTarget[w.group] = v; playShown[w.group] = v; playKind[w.group] = w.kind
+            playTarget[w.group] = v; playShown[w.group] = v
+            playKind[w.group] = if (github.qwenz.vexel.data.PlayMode.isStandardNav(w)) "nav" else w.kind
         }
         // появление при входе на экран: слои с анимацией стартуют «скрытыми» и въезжают пружиной
         for (n in nodes) if (n.visible && n.appear != 0) { playAppear[n.id] = 0f; playAppearV[n.id] = 0f }
@@ -173,7 +176,7 @@ class EditorState(initial: Project) {
         }
         val changed = final != nodes
         motionPlaying = false
-        play = false; playTarget.clear(); playShown.clear(); playKind.clear(); playVis.clear(); playAppear.clear(); playAppearV.clear()
+        play = false; playTarget.clear(); playShown.clear(); playGrow.clear(); playKind.clear(); playVis.clear(); playAppear.clear(); playAppearV.clear()
         playFreeze = false; playPress.clear(); playPressT.clear(); playRelease.clear(); playVel.clear()
         if (changed) edit(null) { final }
     }

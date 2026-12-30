@@ -217,7 +217,11 @@ fun EditorCanvas(
             repeat(simSteps) {
             for ((g, tg) in state.playTarget.entries.map { it.key to it.value }) {
                 val cur = state.playShown[g] ?: tg
-                if (cur != tg) {
+                if (state.playKind[g] == "nav") {
+                    // Material 3: значение меняется сразу, анимируется только раскрытие индикатора на новом пункте
+                    if (cur != tg) { state.playGrow[g] = kotlin.math.round(cur).toInt() to 0f; state.playShown[g] = tg }
+                    else state.playGrow[g]?.let { (from, p) -> if (p >= 1f) state.playGrow.remove(g) else state.playGrow[g] = from to (p + (1.02f - p) * 0.3f).coerceAtMost(1f) }
+                } else if (cur != tg) {
                     val nx = cur + (tg - cur) * 0.28f
                     val nv = if (abs(tg - nx) < 0.01f) tg else nx
                     state.playShown[g] = nv
