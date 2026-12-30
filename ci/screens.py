@@ -167,7 +167,10 @@ else:
     if tap("Взять шаблон",5):
         shot("46-catalog"); dump("catalog")
         if tap("Появление",3): shot("46b-enter")
-        if not tap("Пружинное появление",5): swipe(540,1900,540,700,600); tap("Пружинное появление",5)
+        for i in range(14):
+            if has("Пружинное появление"): break
+            swipe(540,1900,540,700,400,1)
+        if not tap("Пружинное появление",5): tap("Закрыть",3)
         shot("47-template"); alive("template")
     panelback()
     for i in range(3):
