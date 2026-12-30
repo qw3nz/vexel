@@ -89,16 +89,6 @@ internal fun SlotEditor(state: EditorState, slot: MotionSlot, openCatalog: (Stri
 
     if (state.motionRec != 0) { RecordPanel(state, slot); return }
 
-    SlotRange(state, slot)
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Stepper(trOr("blk_start", "Старт"), slot.start, Modifier.weight(1f), { exact = true }) { d ->
-            state.updateSlot(slot.id, "st:${slot.id}") { it.copy(start = (it.start + d).coerceIn(0, MotionSlot.MAX_TIME - it.len)) }
-        }
-        Stepper(trOr("blk_len", "Длина"), slot.len, Modifier.weight(1f), { exact = true }) { d ->
-            state.updateSlot(slot.id, "ln:${slot.id}") { it.resized(it.len + d) }
-        }
-    }
-
     val isShape = state.motionDoc().nodeOf(slot.target)?.kind == NodeKind.SHAPE
     if (slot.isEmpty) {
         // плитками по две: все способы заполнить слот видны сразу, без прокрутки
@@ -110,9 +100,11 @@ internal fun SlotEditor(state: EditorState, slot: MotionSlot, openCatalog: (Stri
             Choice(Ico.Apps, trOr("rec_tpl", "Взять шаблон"), Modifier.weight(1f)) { openCatalog("all") }
             if (isShape) Choice(Ico.Shapes, trOr("blk_morph", "Морфинг"), Modifier.weight(1f)) { openCatalog("morph") }
         }
+        SlotTiming(state, slot) { exact = true }
         return
     }
 
+    SlotTiming(state, slot) { exact = true }
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = { startRecord(state, slot, 1) }) { Text(trOr("rec_more", "Записать ещё")) }
         FilterChip(selected = false, onClick = { startRecord(state, slot, 2) }, label = { Text(trOr("rec_live", "Вести пальцем")) })
@@ -122,6 +114,20 @@ internal fun SlotEditor(state: EditorState, slot: MotionSlot, openCatalog: (Stri
     }
     Tracks(state, slot)
     Curves(state, slot)
+}
+
+@Composable
+private fun SlotTiming(state: EditorState, slot: MotionSlot, onExact: () -> Unit) {
+    SlotRange(state, slot)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Stepper(trOr("blk_start", "Старт"), slot.start, Modifier.weight(1f), onExact) { d ->
+            state.updateSlot(slot.id, "st:${slot.id}") { it.copy(start = (it.start + d).coerceIn(0, MotionSlot.MAX_TIME - it.len)) }
+        }
+        Stepper(trOr("blk_len", "Длина"), slot.len, Modifier.weight(1f), onExact) { d ->
+            state.updateSlot(slot.id, "ln:${slot.id}") { it.resized(it.len + d) }
+        }
+    }
+
 }
 
 private fun startRecord(state: EditorState, slot: MotionSlot, mode: Int) {

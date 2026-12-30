@@ -117,7 +117,7 @@ fun TemplateCatalog(state: EditorState, initialCat: String = "all", onDismiss: (
                 }
                 LazyVerticalGrid(
                     GridCells.Adaptive(150.dp),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 80.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxSize(),
