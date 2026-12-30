@@ -101,11 +101,15 @@ internal fun SlotEditor(state: EditorState, slot: MotionSlot, openCatalog: (Stri
 
     val isShape = state.motionDoc().nodeOf(slot.target)?.kind == NodeKind.SHAPE
     if (slot.isEmpty) {
-        Text(trOr("slot_fill", "Слот пуст. Чем его заполнить?"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Choice(Ico.Key, trOr("rec_pose", "Записать по кадрам"), trOr("rec_pose_d", "Двигаете слой на холсте, меняете время, двигаете снова")) { startRecord(state, slot, 1) }
-        Choice(Ico.NearMe, trOr("rec_live", "Вести пальцем"), trOr("rec_live_d", "Путь и скорость записываются, пока вы тянете")) { startRecord(state, slot, 2) }
-        Choice(Ico.Apps, trOr("rec_tpl", "Взять шаблон"), trOr("rec_tpl_d", "Появление, уход, акценты, 3D, интерфейс")) { openCatalog("all") }
-        if (isShape) Choice(Ico.Shapes, trOr("blk_morph", "Морфинг"), trOr("rec_morph_d", "Фигура перетекает в другую")) { openCatalog("morph") }
+        // плитками по две: все способы заполнить слот видны сразу, без прокрутки
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Choice(Ico.Key, trOr("rec_pose", "Записать по кадрам"), Modifier.weight(1f)) { startRecord(state, slot, 1) }
+            Choice(Ico.NearMe, trOr("rec_live", "Вести пальцем"), Modifier.weight(1f)) { startRecord(state, slot, 2) }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Choice(Ico.Apps, trOr("rec_tpl", "Взять шаблон"), Modifier.weight(1f)) { openCatalog("all") }
+            if (isShape) Choice(Ico.Shapes, trOr("blk_morph", "Морфинг"), Modifier.weight(1f)) { openCatalog("morph") }
+        }
         return
     }
 
@@ -128,19 +132,16 @@ private fun startRecord(state: EditorState, slot: MotionSlot, mode: Int) {
 }
 
 @Composable
-private fun Choice(ico: Ico, title: String, sub: String, onClick: () -> Unit) {
+private fun Choice(ico: Ico, title: String, modifier: Modifier, onClick: () -> Unit) {
     val c = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().clip(adaptiveShape(14.dp)).background(c.surfaceContainerHighest).clickable(onClick = onClick).padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier.height(56.dp).clip(adaptiveShape(14.dp)).background(c.surfaceContainerHighest).clickable(onClick = onClick).padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Box(Modifier.size(36.dp).clip(CircleShape).background(c.primaryContainer), contentAlignment = Alignment.Center) {
-            QIcon(ico, tint = c.onPrimaryContainer, size = 20.dp)
+        Box(Modifier.size(32.dp).clip(CircleShape).background(c.primaryContainer), contentAlignment = Alignment.Center) {
+            QIcon(ico, tint = c.onPrimaryContainer, size = 18.dp)
         }
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.labelLarge)
-            Text(sub, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
-        }
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
