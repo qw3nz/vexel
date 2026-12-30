@@ -134,6 +134,12 @@ def openmotion():
     if not has("Анимация"): dump("меню"); swipe(540,2000,540,900,600)
     tap("Анимация",4)
 
+def up():
+    for i in range(3): swipe(540,1750,540,2200,200,1)
+
+def panelback():
+    up(); tap("Назад",3,True)
+
 def down():
     swipe(540,2150,540,1800,600)
 
@@ -153,7 +159,7 @@ else:
     tap("Готово",2,True); shot("44-filled"); dump("filled"); alive("done")
     down(); shot("44b-tracks")
     if tap("Скорость движения",3): down(); shot("44c-curves"); alive("curves")
-    tap("Назад",3,True); shot("45-list")
+    panelback(); shot("45-list")
     for i in range(3):
         if has("+ Новый пустой слот"): break
         down()
@@ -163,7 +169,7 @@ else:
         if tap("Появление",3): shot("46b-enter")
         if not tap("Пружинное появление",5): swipe(540,1900,540,700,600); tap("Пружинное появление",5)
         shot("47-template"); alive("template")
-    tap("Назад",3,True)
+    panelback()
     for i in range(3):
         if has("+ Новый пустой слот"): break
         down()
@@ -171,6 +177,6 @@ else:
     if tap("Вести пальцем",4):
         shot("48-live-wait")
         swipe(250,600,850,850,2000,4); shot("49-live"); dump("live"); alive("live")
-    tap("Назад",3,True); shot("50-list"); dump("list end")
+    panelback(); shot("50-list"); dump("list end")
     tap("Экран и видео",3); shot("51-screen")
 logger.kill()
