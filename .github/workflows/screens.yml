@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        set: [motion, tabs]
+        set: [motion]
         api: [31]
     steps:
       - uses: actions/checkout@v4

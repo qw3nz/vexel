@@ -130,8 +130,8 @@ def has(label):
     return any(label in (n.get("text"), n.get("content-desc")) for n in nodes())
 
 def openmotion():
-    fresh(); tap("Ещё"); tap("Прямоугольник",5); tap("Ещё")
-    if not has("Анимация"): dump("ещё"); tap("Вид и выделение")
+    fresh(); tap("Ещё"); tap("Прямоугольник",5); tap("Меню",4)
+    if not has("Анимация"): dump("меню"); swipe(540,2000,540,900,600)
     tap("Анимация",4)
 
 def down():
