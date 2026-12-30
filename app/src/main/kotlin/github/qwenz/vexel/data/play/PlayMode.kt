@@ -134,6 +134,11 @@ object PlayMode {
     /** Стеклянный индикатор вкладок (роль 'pick:ind/g'): при нажатии растёт и становится линзой, при переходе растягивается. */
     fun isGlassPick(w: Widget): Boolean = w.kind == "pick" && w.part("ind")?.widget?.let { glassBase(it) != null } == true
 
+    private val STANDARD_NAV = setOf("nav-bar", "nav-bar-flex", "nav-rail", "nav-drawer")
+
+    /** Навигация Material 3: индикатор не ездит между пунктами, а раскрывается на выбранном (вкладки Tabs и стекло iOS ездят). */
+    fun isStandardNav(w: Widget): Boolean = w.kind == "pick" && w.group.substringAfter(ComponentDef.TAG, "") in STANDARD_NAV && !isGlassPick(w)
+
     private val GLASS_ROLE = Regex("^pick:ind/g(?:@(\\d{1,3}))?$")
 
     /** Роль 'pick:ind/g' или 'pick:ind/g@80' (оставленное нажатие в процентах): базовое нажатие 0..1, null - индикатор не стеклянный. */
@@ -171,7 +176,8 @@ object PlayMode {
         return max(sel, 0).toFloat()
     }
 
-    private fun patchPick(w: Widget, v: Float, tone: Tone, out: MutableMap<String, Node>, press: Float = 0f, vel: Float = 0f) {
+    private fun patchPick(w: Widget, v: Float, tone: Tone, out: MutableMap<String, Node>, press: Float = 0f, vel: Float = 0f,
+                          grow: Pair<Int, Float>? = null, extra: MutableMap<String, List<Node>>? = null) {
         val items = pickItems(w)
         if (items.isEmpty()) return
         val n = items.size
@@ -243,6 +249,16 @@ object PlayMode {
                         }
                     }
                 }
+            } else if (grow != null && extra != null) {
+                // [grow] - прежний пункт и доля раскрытия: новый индикатор растёт из центра, прежний сжимается и гаснет
+                val (from, g) = grow
+                fun part(x: Float, y: Float, k: Float) =
+                    ind.copy(x = x + ind.w * (1f - k) * 0.3f, y = y, w = ind.w * (0.4f + 0.6f * k), opacity = ind.opacity * k)
+                out[ind.id] = part(nx, ny, g.coerceIn(0f, 1f))
+                val old = from.coerceIn(0, n - 1)
+                val ox = if (xs != null) base.l + xs[min(old, xs.size - 1)] * unit else if (moveX) cxs[old] - ind.w / 2f else ind.x
+                val oy = if (moveY) cys[old] - ind.h / 2f else ind.y
+                if (g < 0.99f) extra[ind.id] = listOf(part(ox, oy, (1f - g).coerceIn(0f, 1f)).copy(id = ind.id + "#old"))
             } else out[ind.id] = ind.copy(x = nx, y = ny)
         }
         val fit = w.part("fit")
@@ -454,7 +470,7 @@ object PlayMode {
     private fun clear(c: Int) = c and 0x00FFFFFF
 
     /** Слои с учётом временного состояния компонентов: [shown] - группа -> текущее значение (для переключателей 0..1 с плавным переходом). */
-    fun apply(nodes: List<Node>, shown: Map<String, Float>, tone: Tone, time: Float = 0f, pull: Map<String, Pair<Float, Float>> = emptyMap(), press: Map<String, Float> = emptyMap(), vel: Map<String, Float> = emptyMap()): List<Node> {
+    fun apply(nodes: List<Node>, shown: Map<String, Float>, tone: Tone, time: Float = 0f, pull: Map<String, Pair<Float, Float>> = emptyMap(), press: Map<String, Float> = emptyMap(), vel: Map<String, Float> = emptyMap(), grow: Map<String, Pair<Int, Float>> = emptyMap()): List<Node> {
         if (shown.isEmpty()) return nodes
         val ws = widgets(nodes).filter { it.group in shown }
         if (ws.isEmpty()) return nodes
@@ -468,7 +484,7 @@ object PlayMode {
                 "check" -> patchCheck(w, v, tone, patched, extra)
                 "radio" -> patchRadio(w, v, tone, patched, extra)
                 "chip" -> patchChip(w, v, tone, patched)
-                "pick" -> patchPick(w, v, tone, patched, press[w.group] ?: 0f, vel[w.group] ?: 0f)
+                "pick" -> patchPick(w, v, tone, patched, press[w.group] ?: 0f, vel[w.group] ?: 0f, grow[w.group], extra)
                 "progress" -> patchProgress(w, v, patched)
                 "focus" -> patchFocus(w, v, tone, patched)
                 "reveal" -> for (n in w.parts("item")) patched[n.id] = n.copy(opacity = v)
