@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        set: [loaders]
+        set: [record]
         api: [31]
     steps:
       - uses: actions/checkout@v4
@@ -43,7 +43,7 @@ jobs:
           cores: 3
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: adb install -r app/build/outputs/apk/debug/app-debug.apk && python3 ci/screens.py ${{ matrix.set }}
+          script: adb install -r app/build/outputs/apk/debug/app-debug.apk && python3 ci/record.py ${{ matrix.set }}
       - name: Скриншоты в ветку screens-v32-${{ matrix.set }}-${{ matrix.api }}
         if: always()
         env:
