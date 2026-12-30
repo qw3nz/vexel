@@ -48,7 +48,7 @@ data class Key(
     val argb: Int = 0,
     val shape: String = "",
     val curve: Curve = CurvePresets.Standard,
-    /** Метка блока анимации (шаблон, морфинг): ключи с одной меткой двигаются и растягиваются вместе. */
+    /** Слот, из которого пришёл ключ (заполняется при сборке дорожек из слотов). */
     val blk: String = "",
 )
 
@@ -296,6 +296,8 @@ class Evaluator(private val doc: MotionDoc) {
         }
 
         private fun progress(a: Key, b: Key, t: Float): Float {
+            // между ключами разных слотов значение держится, а не ползёт к следующему
+            if (a.blk != b.blk) return 0f
             val span = (b.t - a.t).toFloat()
             if (span <= 0f) return 1f
             return a.curve.at(((t - a.t) / span).coerceIn(0f, 1f))

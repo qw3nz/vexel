@@ -1,5 +1,9 @@
 package github.qwenz.vexel.ui.editor
 
+import androidx.compose.runtime.withFrameNanos
+import github.qwenz.vexel.anim.valueAt
+import github.qwenz.vexel.anim.Prop
+import androidx.compose.foundation.gestures.calculateRotation
 import androidx.compose.animation.core.Animatable
 import androidx.graphics.shapes.Cubic
 import github.qwenz.vexel.render.MAX_BLUR_LAYERS
@@ -173,6 +177,14 @@ fun EditorCanvas(
     }
 
     // предпросмотр анимации в редакторе
+    LaunchedEffect(state.liveOn) {
+        var last = 0L
+        while (state.liveOn) {
+            val now = withFrameNanos { it }
+            if (last != 0L) state.liveTick((now - last) / 1_000_000_000f)
+            last = now
+        }
+    }
     LaunchedEffect(state.motionPlaying, state.play) {
         if (!state.motionPlaying || state.play) return@LaunchedEffect
         var last = 0L
@@ -268,6 +280,7 @@ fun EditorCanvas(
                     val down = awaitFirstDown(requireUnconsumed = false)
                     if (state.play) { playGesture(state, down); return@awaitEachGesture }
                     if (state.penOn) { penGesture(state, down); return@awaitEachGesture }
+                    if (state.motionOn && state.motionRec != 0 && state.motionSlot() != null) { recordGesture(state, down); return@awaitEachGesture }
                     // пипетка: тап по листу берёт цвет пикселя, всё остальное в это время не работает
                     val pick = state.eyedrop
                     if (pick != null) {
@@ -298,6 +311,8 @@ fun EditorCanvas(
                             .filter { (it.pos - down.position).getDistance() <= 26 * d }
                             .minByOrNull { (it.pos - down.position).getDistance() }
                     }
+                    // в режиме анимации сами слои не двигаются и не тянутся: только выбор, перемещение листа и запись
+                    if (state.motionOn) spot = null
                     val grab = if (spot != null) spot.pos - down.position else Offset.Zero
                     val docDown = state.toDoc(down.position)
                     val tol = 6 * d / state.scale
@@ -382,7 +397,7 @@ fun EditorCanvas(
                                     mode = 6; state.beginGesture(); origNodes = state.nodes
                                     startBox = boundsOf(multiSel); moveIds = multiSel.map { it.id }.toSet()
                                 }
-                                hit != null -> {
+                                hit != null && !state.motionOn -> {
                                     if (hit.id !in state.selection) {
                                         if (state.multi) state.toggle(hit.id) else state.select(setOf(hit.id))
                                     }
@@ -856,7 +871,9 @@ private fun DrawScope.drawGuides(state: EditorState, color: Color, d: Float) {
 }
 
 private fun DrawScope.drawSelection(state: EditorState, d: Float, primary: Color, surface: Color) {
-    val sel = state.selectedNodes().filter { it.visible }
+    // в режиме анимации рамка идёт за слоем в его текущем кадре и без ручек
+    val moving = state.motionOn && !state.play
+    val sel = (if (moving) state.shownNodes().filter { it.id in state.selection } else state.selectedNodes()).filter { it.visible }
     if (sel.isEmpty()) return
     fun outline(n: Node): Path {
         val c = n.corners()
@@ -867,7 +884,10 @@ private fun DrawScope.drawSelection(state: EditorState, d: Float, primary: Color
         }
         p.close(); return p
     }
-    if (sel.size == 1 && !sel[0].locked) {
+    if (moving) {
+        val color = if (state.motionRec != 0) Color(0xFFE5484D) else primary
+        for (n in sel) drawPath(outline(n), color, style = Stroke(2f * d))
+    } else if (sel.size == 1 && !sel[0].locked) {
         val n = sel[0]
         drawPath(outline(n), primary, style = Stroke(2f * d))
         val all = spots(state, n, d)
@@ -942,4 +962,56 @@ private fun DrawScope.drawMarquee(state: EditorState, color: Color, d: Float) {
     val r = state.marquee ?: return
     drawRect(color.copy(alpha = 0.14f), r.topLeft, r.size)
     drawRect(color, r.topLeft, r.size, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f * d))
+}
+
+/**
+ * Запись анимации жестом. По кадрам: один палец двигает слой, два меняют размер и поворот - в момент курсора встают ключи.
+ * Вживую: пока палец ведёт, идёт время и записывается путь.
+ */
+private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.recordGesture(state: EditorState, down: androidx.compose.ui.input.pointer.PointerInputChange) {
+    val slot = state.motionSlot() ?: return
+    down.consume()
+    state.motionPlaying = false
+    val live = state.motionRec == 2
+    val doc = state.motionDoc()
+    val t = state.motionTime
+    val x0 = doc.valueAt(slot.target, Prop.X, t)
+    val y0 = doc.valueAt(slot.target, Prop.Y, t)
+    val sc0 = doc.valueAt(slot.target, Prop.SCALE, t)
+    val rot0 = doc.valueAt(slot.target, Prop.ROTATION, t)
+    if (live) state.liveBegin()
+    var move = Offset.Zero
+    var zoom = 1f
+    var turn = 0f
+    var moved = false
+    var two = false
+    val tag = "rec:" + down.uptimeMillis
+    try {
+        while (true) {
+            val ev = awaitPointerEvent()
+            if (ev.changes.none { it.pressed }) break
+            val pan = ev.calculatePan()
+            move += pan
+            if (ev.changes.count { it.pressed } >= 2 && !live) {
+                two = true
+                zoom *= ev.calculateZoom()
+                turn += ev.calculateRotation()
+            }
+            ev.changes.forEach { it.consume() }
+            if (!moved && (move.getDistance() > viewConfiguration.touchSlop || two)) moved = true
+            if (live) state.liveMove(move.x / state.scale, move.y / state.scale)
+            else if (moved) {
+                val values = LinkedHashMap<Prop, Float>()
+                values[Prop.X] = x0 + move.x / state.scale
+                values[Prop.Y] = y0 + move.y / state.scale
+                if (two) {
+                    values[Prop.SCALE] = (sc0 * zoom).coerceIn(0.02f, 20f)
+                    values[Prop.ROTATION] = rot0 + turn
+                }
+                state.record(values, tag)
+            }
+        }
+    } finally {
+        if (live) state.liveEnd()
+    }
 }

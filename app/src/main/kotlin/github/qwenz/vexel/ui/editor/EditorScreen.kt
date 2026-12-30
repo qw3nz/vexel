@@ -469,6 +469,9 @@ fun EditorScreen(state: EditorState, controller: AppController, onBack: () -> Un
             moreOpen -> moreOpen = false
             state.penOn -> state.cancelPen()
             state.play -> state.stopPlay()
+            // в анимации «назад» идёт по шагам: запись, слот, выход из режима
+            state.motionOn && state.motionRec != 0 -> { if (state.liveOn) state.liveEnd(); state.motionRec = 0 }
+            state.motionOn && state.motionSlotId != null -> state.openSlot(null)
             state.motionOn -> state.closeMotion()
             state.eyedrop != null -> state.eyedrop = null
             dockOpen -> dockOpen = false

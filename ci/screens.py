@@ -126,74 +126,51 @@ def hold(label):
     if p: swipe(p[0],p[1],p[0],p[1],900,3)
     return p
 
-if WHAT=="icons":
-    def expand(): swipe(540,1160,540,200,600,3)
-    def tile():
-        t=[c for c in clickables() if 150<c[2]-c[0]<320 and 150<c[3]-c[1]<360 and c[1]>500 and c[3]<2150]
-        print("плитки",t[:4],flush=True)
-        return ((t[0][0]+t[0][2])//2,(t[0][1]+t[0][3])//2) if t else None
-    fresh(); tap("Ещё"); tap("Иконки",20); expand(); shot("01-gallery")
-    if tap("Нарисовать свою",5):
-        tap("Круг",2); swipe(250,400,850,1000); tap("Прямоугольник",2); swipe(400,550,700,850)
-        shot("02-studio"); tap("Сохранить",6); shot("03-after-save"); dump("after save"); alive("save")
-    t=tile()
-    if t:
-        swipe(t[0],t[1],t[0],t[1],1000,4); shot("04-code"); dump("code")
-        if tap("Compose",3): shot("05-compose")
-        tap("Закрыть",3); alive("code from gallery")
-        t=tile()
-        if t: tapxy(t[0],t[1],4); shot("06-inserted"); alive("insert own")
-    if tap("Из SVG",4): shot("07-paste"); tap("Отмена",3); alive("paste")
+def has(label):
+    return any(label in (n.get("text"), n.get("content-desc")) for n in nodes())
 
-elif WHAT=="props":
-    def tabs():
-        for label in ("Заливка","Обводка","Размер","Скругление","Прозрачность","Эффекты","Раскладка","Ещё"):
-            hits=[n for n in nodes() if n.get("text")==label]
-            if hits:
-                y=center(hits[0])[1]
-                row=sorted([c for c in clickables() if c[1]<=y<=c[3] and c[2]-c[0]<600])
-                if len(row)>=3: return row,y
-        return [],0
-    def openprops():
-        fresh(); tap("Ещё"); tap("Прямоугольник",5); tap("Свойства",4)
-    def pick(i):
-        row,y=tabs(); print("вкладки",len(row),y,flush=True)
-        if row: tapxy((row[i][0]+row[i][2])/2,y,3)
-    def down(n=1):
-        for i in range(n): swipe(540,1950,540,1500,800)
+def openmotion():
+    fresh(); tap("Ещё"); tap("Прямоугольник",5); tap("Ещё")
+    if not has("Анимация"): dump("ещё"); tap("Вид и выделение")
+    tap("Анимация",4)
 
-    openprops(); pick(1); shot("10-stroke"); down(); shot("11-stroke-b"); dump("stroke"); alive("stroke")
-    openprops(); pick(5); shot("12-effects"); down(); shot("13-effects-b"); dump("effects")
-    if tap("Умножение",3): shot("14-blend"); alive("blend")
-    down(); shot("15-effects-c"); dump("effects c")
-    if tap("Пульс",3): shot("16-pulse"); alive("loop")
+def down():
+    swipe(540,2150,540,1800,600)
 
-    openprops()
-    row,y=tabs()
-    if y:
-        for i in range(2): swipe(950,y,100,y,600)
-        row=sorted([c for c in clickables() if c[1]<=y<=c[3] and c[2]-c[0]<600])
-        print("конец вкладок",row,flush=True)
-        if row: tapxy((row[-1][0]+row[-1][2])/2,y,3)
-    shot("17-more"); dump("more")
-    for i in range(3):
-        if find("Код (SVG, Compose, XML)"): break
-        down()
-    shot("18-more-b"); dump("more b")
-    if tap("Код (SVG, Compose, XML)",5):
-        shot("19-code"); tap("Compose",3); shot("20-compose"); tap("Закрыть",3); alive("code")
-    if tap("Сохранить как значок",4):
-        shot("21-save-icon"); tap("Сохранить",4); alive("save from layer")
+if WHAT=="tabs":
+    start(); shot("01-home"); dump("home")
+    mid_tab("Проекты","02-mid"); shot("03-projects")
+    mid_tab("Настройки","04-mid"); shot("05-settings")
 
 else:
-    fresh()
-    tap("Ещё"); tap("Компоненты",8)
-    tap("Поиск компонента",3); adb("shell","input","text","spinner"); time.sleep(5)
-    adb("shell","input","keyevent","111"); time.sleep(3)
-    shot("31-search"); dump("search")
-    swipe(540,1160,540,200,600,3); shot("32-search-big"); dump("search big")
-    t=[c for c in clickables() if 400<c[2]-c[0]<560 and c[1]>500 and c[3]<2150]
-    print("карточки",t[:6],flush=True)
-    if t:
-        tapxy((t[0][0]+t[0][2])//2,(t[0][1]+t[0][3])//2,5); shot("33-inserted"); shot("34-inserted"); alive("loader")
+    openmotion(); shot("40-list"); dump("list")
+    tap("+ Новый пустой слот"); shot("41-empty"); dump("empty")
+    tap("Записать по кадрам"); shot("42-rec"); dump("rec")
+    swipe(300,700,300,500,500)
+    tap("+0.50",2,True); swipe(300,500,800,900,500); shot("43-recorded"); alive("pose")
+    down(); shot("43b-sliders")
+    swipe(540,1800,540,2150,600)
+    tap("Готово",2,True); shot("44-filled"); dump("filled"); alive("done")
+    down(); shot("44b-tracks")
+    if tap("Скорость движения",3): down(); shot("44c-curves"); alive("curves")
+    tap("Назад",3); shot("45-list")
+    for i in range(3):
+        if has("+ Новый пустой слот"): break
+        down()
+    tap("+ Новый пустой слот")
+    if tap("Взять шаблон",5):
+        shot("46-catalog"); dump("catalog")
+        if tap("Появление",3): shot("46b-enter")
+        if not tap("Пружинное появление",5): swipe(540,1900,540,700,600); tap("Пружинное появление",5)
+        shot("47-template"); alive("template")
+    tap("Назад",3)
+    for i in range(3):
+        if has("+ Новый пустой слот"): break
+        down()
+    tap("+ Новый пустой слот")
+    if tap("Вести пальцем",4):
+        shot("48-live-wait")
+        swipe(250,600,850,850,2000,4); shot("49-live"); dump("live"); alive("live")
+    tap("Назад",3); shot("50-list"); dump("list end")
+    tap("Экран и видео",3); shot("51-screen")
 logger.kill()
