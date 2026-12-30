@@ -27,7 +27,7 @@ object AnimTemplates {
     /** Категории шаблонов в порядке показа. */
     val categories = listOf("3d", "enter", "exit", "attention", "loop", "ui", "shape")
 
-    private val cats = Templates3D.cats + mapOf(
+    private val cats = Templates3D.cats + TemplatesMore.cats + mapOf(
         "emerge" to "enter", "fade-in" to "enter", "slide-up" to "enter", "slide-left" to "enter", "pop-in" to "enter",
         "bounce-in" to "enter", "slide-right" to "enter", "slide-down" to "enter", "zoom-in" to "enter", "rotate-in" to "enter",
         "fade-out" to "exit", "pop-out" to "exit", "slide-out-down" to "exit", "slide-out-right" to "exit", "zoom-out" to "exit",
@@ -377,7 +377,7 @@ object AnimTemplates {
             val c = n?.corner ?: 0f
             listOf(seq(g, Prop.CORNER, s, d, floatArrayOf(c, maxOf(c * 2.2f, 24f), c), CurvePresets.SpatialDefault))
         },
-    ) + Templates3D.list
+    ) + Templates3D.list + TemplatesMore.list
 
     fun forTarget(node: Node?): List<AnimTemplate> = list.filter { it.applies(node) }
 }

@@ -1,5 +1,7 @@
 package github.qwenz.vexel.ui.editor
 
+import github.qwenz.vexel.anim.setColorAt
+import github.qwenz.vexel.anim.valueAt
 import github.qwenz.vexel.i18n.tr
 
 import androidx.compose.runtime.getValue
@@ -140,7 +142,7 @@ class EditorState(initial: Project) {
         playVel.clear(); playRelease.clear(); playFreeze = false
         if (!recKeep) { recording = false; recTouch = null }
         playAppear.clear(); playAppearV.clear()
-        motionOn = false; motionTime = 0f; motionPlaying = !motion.isEmpty
+        motionOn = false; motionTime = 0f; motionPlaying = motion.tracks.isNotEmpty()
         for (w in github.qwenz.vexel.data.PlayMode.widgets(nodes)) {
             val v = github.qwenz.vexel.data.PlayMode.initial(w)
             playTarget[w.group] = v; playShown[w.group] = v; playKind[w.group] = w.kind
@@ -1086,7 +1088,6 @@ class EditorState(initial: Project) {
     var motionPlaying by mutableStateOf(false)
     var motionTarget by mutableStateOf<github.qwenz.vexel.anim.Target?>(null)
     var motionKey by mutableStateOf<MotionKeyRef?>(null)
-    var motionZoom by androidx.compose.runtime.mutableFloatStateOf(140f)
     private val motionUndo = ArrayDeque<github.qwenz.vexel.anim.MotionData>()
     private var motionLastTag: String? = null
     private var motionLastAt = 0L
@@ -1120,45 +1121,177 @@ class EditorState(initial: Project) {
         return ShapeLibrary.morph(b.from, b.to)?.asCubics(b.progress)
     }
 
-    /** Правка анимации; [tag] склеивает правки одного жеста (ползунок) в один шаг отмены. */
-    fun editMotion(tag: String? = null, f: (github.qwenz.vexel.anim.MotionDoc) -> github.qwenz.vexel.anim.MotionDoc) {
-        val d = f(motionDoc())
-        val nd = motion.copy(tracks = d.tracks, durationMs = d.durationMs, loop = d.loop)
+    private fun pushMotionUndo(tag: String?) {
         val now = android.os.SystemClock.uptimeMillis()
         if (tag == null || tag != motionLastTag || now - motionLastAt > 700) {
             motionUndo.addLast(motion); if (motionUndo.size > 100) motionUndo.removeFirst()
         }
         motionLastTag = tag; motionLastAt = now
-        motion = nd; touch()
     }
 
-    /** Предпросмотр шаблона: анимация применяется временно и проигрывается; можно применить или отменить одним нажатием. */
-    var tplPreview by mutableStateOf<String?>(null)
-    private var tplBackup: github.qwenz.vexel.anim.MotionData? = null
-    var tplStart = 0
+    /** Открытый в панели слот анимации. */
+    var motionSlotId by mutableStateOf<String?>(null)
+    /** Запись в открытый слот: 0 - выключена, 1 - по кадрам, 2 - вживую пальцем. */
+    var motionRec by androidx.compose.runtime.mutableIntStateOf(0)
+    fun motionSlot(): github.qwenz.vexel.anim.MotionSlot? = motionSlotId?.let { id -> motion.slots.firstOrNull { it.id == id } }
+
+    /** Правка слотов; [tag] склеивает правки одного жеста в один шаг отмены. Длительность растёт вслед за слотами. */
+    fun editSlots(tag: String? = null, f: (List<github.qwenz.vexel.anim.MotionSlot>) -> List<github.qwenz.vexel.anim.MotionSlot>) {
+        pushMotionUndo(tag)
+        val next = f(motion.slots)
+        val end = next.maxOfOrNull { it.end } ?: 0
+        motion = motion.copy(slots = next, durationMs = maxOf(motion.durationMs, end).coerceAtMost(github.qwenz.vexel.anim.MotionSlot.MAX_TIME))
+        touch()
+    }
+
+    fun updateSlot(id: String, tag: String? = null, f: (github.qwenz.vexel.anim.MotionSlot) -> github.qwenz.vexel.anim.MotionSlot) =
+        editSlots(tag) { list -> list.map { if (it.id == id) f(it) else it } }
+
+    /** Новый пустой слот цели: от курсора, а если там уже занято - сразу после последнего слота этого слоя. */
+    fun createSlot(target: github.qwenz.vexel.anim.Target): String {
+        val own = motion.slots.filter { it.target == target }
+        val cur = motionTime.toInt()
+        val busy = own.any { cur < it.end && cur + 1000 > it.start }
+        val start = if (busy) own.maxOf { it.end } else cur.coerceAtMost((motion.durationMs - 1000).coerceAtLeast(0))
+        val free = if (own.any { start < it.end && start + 1000 > it.start }) own.maxOf { it.end } else start
+        val slot = github.qwenz.vexel.anim.MotionSlot(newId(), target, start = free)
+        editSlots { it + slot }
+        openSlot(slot.id)
+        return slot.id
+    }
+
+    fun openSlot(id: String?) {
+        motionRec = 0; motionPlaying = false; motionKey = null
+        motionSlotId = id
+        motionSlot()?.let { motionSeek(it.start.toFloat()) }
+    }
+
+    fun deleteSlot(id: String) {
+        if (motionSlotId == id) openSlot(null)
+        editSlots { list -> list.filter { it.id != id } }
+    }
+
+    fun duplicateSlot(id: String) {
+        val src = motion.slots.firstOrNull { it.id == id } ?: return
+        val copy = src.copyAs(motion.slots.filter { it.target == src.target }.maxOf { it.end })
+        editSlots { it + copy }
+        openSlot(copy.id)
+    }
+
+    /** Время курсора внутри открытого слота (от его начала). */
+    private fun slotTime(slot: github.qwenz.vexel.anim.MotionSlot): Int =
+        (Math.round(motionTime) - slot.start).coerceIn(0, github.qwenz.vexel.anim.MotionSlot.MAX_TIME)
+
+    /** Документ из одного слота: чтобы пользоваться обычными правками ключей внутри него. */
+    private fun slotDoc(slot: github.qwenz.vexel.anim.MotionSlot) =
+        github.qwenz.vexel.anim.MotionDoc(id, name, motionBase(), slot.len, 60, false, slot.tracks)
+
+    /**
+     * Записывает в открытый слот значения свойств в момент курсора. Если свойство в слоте ещё не двигалось,
+     * в начале слота ставится ключ с тем, что было до него, - движение идёт от этого значения.
+     */
+    fun record(values: Map<github.qwenz.vexel.anim.Prop, Float>, tag: String? = null) {
+        val slot = motionSlot() ?: return
+        val t = slotTime(slot)
+        val whole = motionDoc()
+        var d = slotDoc(slot)
+        for ((prop, v) in values) {
+            if (d.trackOf(slot.target, prop) == null && t > 1) {
+                d = d.withKey(slot.target, prop, github.qwenz.vexel.anim.Key(0, v = whole.valueAt(slot.target, prop, slot.start.toFloat()), curve = github.qwenz.vexel.anim.defaultCurveFor(prop)))
+            }
+            val old = d.trackOf(slot.target, prop)?.keys?.firstOrNull { kotlin.math.abs(it.t - t) <= 30 }
+            d = d.withKey(slot.target, prop, (old ?: github.qwenz.vexel.anim.Key(t, curve = github.qwenz.vexel.anim.defaultCurveFor(prop))).copy(v = v))
+        }
+        updateSlot(slot.id, tag) { it.copy(tracks = d.tracks, len = maxOf(it.len, t)) }
+    }
+
+    fun recordColor(argb: Int) {
+        val slot = motionSlot() ?: return
+        val t = slotTime(slot)
+        val d = slotDoc(slot).setColorAt(slot.target, t, argb)
+        updateSlot(slot.id) { it.copy(tracks = d.tracks, len = maxOf(it.len, t)) }
+    }
+
+    // --- живая запись: пока палец на холсте, время идёт, а путь складывается в дорожки X и Y
+    var liveOn by mutableStateOf(false)
         private set
+    private var liveDx = 0f
+    private var liveDy = 0f
+    private var liveBaseX = 0f
+    private var liveBaseY = 0f
+    private var liveMs = 0f
+    private val liveT = ArrayList<Int>()
+    private val liveX = ArrayList<Float>()
+    private val liveY = ArrayList<Float>()
 
-    fun previewTemplate(id: String, startMs: Int, f: (github.qwenz.vexel.anim.MotionDoc) -> github.qwenz.vexel.anim.MotionDoc) {
-        val base = tplBackup ?: motion.also { tplBackup = it }
-        val d = f(base.doc(motionBase()))
-        motion = base.copy(tracks = d.tracks, durationMs = d.durationMs, loop = d.loop)
-        tplPreview = id; tplStart = startMs; touch()
-        replayTemplate()
+    fun liveBegin() {
+        val slot = motionSlot() ?: return
+        pushMotionUndo(null)
+        motionPlaying = false
+        val doc = motion.copy(slots = motion.slots.filter { it.id != slot.id }).doc(motionBase())
+        liveBaseX = doc.valueAt(slot.target, github.qwenz.vexel.anim.Prop.X, slot.start.toFloat())
+        liveBaseY = doc.valueAt(slot.target, github.qwenz.vexel.anim.Prop.Y, slot.start.toFloat())
+        liveDx = 0f; liveDy = 0f; liveMs = 0f
+        liveT.clear(); liveX.clear(); liveY.clear()
+        liveOn = true
+        liveSample()
     }
-    fun replayTemplate() { motionPlaying = false; motionSeek(tplStart.toFloat()); motionPlaying = true }
-    fun commitTemplate() {
-        val b = tplBackup ?: return
-        motionUndo.addLast(b); if (motionUndo.size > 100) motionUndo.removeFirst()
-        tplBackup = null; tplPreview = null; motionLastTag = null
+
+    fun liveMove(dx: Float, dy: Float) { liveDx = dx; liveDy = dy }
+
+    fun liveTick(dtSec: Float) {
+        if (!liveOn) return
+        liveMs = (liveMs + dtSec * 1000f).coerceAtMost(15000f)
+        liveSample()
     }
-    fun cancelTemplate() {
-        val b = tplBackup ?: return
-        motion = b; tplBackup = null; tplPreview = null; motionKey = null; motionPlaying = false; touch()
+
+    private fun liveSample() {
+        val slot = motionSlot() ?: return
+        val t = liveMs.toInt()
+        if (liveT.isNotEmpty() && t - liveT.last() < 16) return
+        liveT += t; liveX += liveBaseX + liveDx; liveY += liveBaseY + liveDy
+        writeLive(slot, liveT.indices.toList(), maxOf(slot.len, t))
+        motionTime = (slot.start + t).toFloat()
+    }
+
+    private fun writeLive(slot: github.qwenz.vexel.anim.MotionSlot, keep: List<Int>, len: Int) {
+        fun track(prop: github.qwenz.vexel.anim.Prop, v: List<Float>) = github.qwenz.vexel.anim.Track(
+            newId(), slot.target, prop, keep.map { github.qwenz.vexel.anim.Key(liveT[it], v = v[it], curve = github.qwenz.vexel.anim.Curve.Linear) },
+        )
+        val others = slot.tracks.filter { it.prop != github.qwenz.vexel.anim.Prop.X && it.prop != github.qwenz.vexel.anim.Prop.Y }
+        val next = slot.copy(kind = "", len = len, tracks = others + track(github.qwenz.vexel.anim.Prop.X, liveX) + track(github.qwenz.vexel.anim.Prop.Y, liveY))
+        motion = motion.copy(
+            slots = motion.slots.map { if (it.id == slot.id) next else it },
+            durationMs = maxOf(motion.durationMs, next.end).coerceAtMost(github.qwenz.vexel.anim.MotionSlot.MAX_TIME),
+        )
+    }
+
+    /** Палец отпущен: лишние точки убираются, длина слота равна длине записи. */
+    fun liveEnd() {
+        if (!liveOn) return
+        liveOn = false
+        val slot = motionSlot() ?: return
+        val keep = github.qwenz.vexel.anim.simplifyPath(liveT, liveX, liveY, maxOf(width, height) * 0.004f)
+        val length = (liveT.lastOrNull() ?: 0).coerceAtLeast(github.qwenz.vexel.anim.MotionSlot.MIN_LEN)
+        // другие свойства слота сжимаются или растягиваются под новую длину
+        writeLive(slot.resized(length), keep, length)
+        motionRec = 0
+        touch()
+        motionSeek(slot.start.toFloat()); motionPlaying = true
+    }
+
+    /** Проиграть открытый слот (или всё, если слот не открыт) с начала. */
+    fun playMotion() {
+        val slot = motionSlot()
+        val end = slot?.end ?: motion.durationMs
+        if (motionTime >= end - 1 || (slot != null && motionTime < slot.start)) motionTime = (slot?.start ?: 0).toFloat()
+        motionPlaying = true
     }
 
     fun undoMotion() {
         val prev = motionUndo.removeLastOrNull() ?: return
         motion = prev; motionKey = null; motionLastTag = null; touch()
+        if (motionSlot() == null) { motionSlotId = null; motionRec = 0 }
     }
 
     fun setMotionDuration(ms: Int) { motion = motion.copy(durationMs = ms.coerceIn(500, 30000)); touch() }
@@ -1179,7 +1312,11 @@ class EditorState(initial: Project) {
             val idx = jump?.let { j -> pages.indexOfFirst { it.id == j.to } } ?: -1
             if (jump != null && idx >= 0 && idx != activePage) { playGoto(idx); return }
         }
-        if (t >= motion.durationMs) { if (motion.loop) t %= motion.durationMs.toFloat() else { t = motion.durationMs.toFloat(); motionPlaying = false } }
+        val slot = if (!play && motionOn) motionSlot() else null
+        if (slot != null) {
+            // открытый слот проигрывается по кругу своим отрезком
+            if (t >= slot.end || t < slot.start) t = slot.start.toFloat()
+        } else if (t >= motion.durationMs) { if (motion.loop) t %= motion.durationMs.toFloat() else { t = motion.durationMs.toFloat(); motionPlaying = false } }
         motionTime = t
     }
 
@@ -1197,7 +1334,7 @@ class EditorState(initial: Project) {
         if (k <= 0f || motion.isEmpty) return
         motionUndo.addLast(motion); if (motionUndo.size > 100) motionUndo.removeFirst()
         motion = motion.copy(
-            tracks = motion.tracks.map { tr -> tr.copy(keys = tr.keys.map { it.copy(t = (it.t * k).toInt()) }) },
+            slots = motion.slots.map { sl -> sl.resized((sl.len * k).toInt()).copy(start = (sl.start * k).toInt()) },
             durationMs = (motion.durationMs * k).toInt().coerceIn(500, 30000),
             jumps = motion.jumps.map { it.copy(t = (it.t * k).toInt().coerceAtLeast(50)) },
         )
@@ -1222,10 +1359,10 @@ class EditorState(initial: Project) {
         return motion.jumps.firstOrNull { it.from == here }
     }
 
-    /** Цели и дорожки только текущего экрана: у других экранов свои слои. */
-    fun pageTracks(): List<github.qwenz.vexel.anim.Track> {
+    /** Слоты только текущего экрана: у других экранов свои слои. */
+    fun pageSlots(): List<github.qwenz.vexel.anim.MotionSlot> {
         val d = motionDoc()
-        return motion.tracks.filter { d.hasTarget(it.target) }
+        return motion.slots.filter { d.hasTarget(it.target) }.sortedBy { it.start }
     }
 
     /** Кадры анимации (30 к/с) кладутся в запись: дальше её сохраняет обычный диалог видео. */
@@ -1237,8 +1374,8 @@ class EditorState(initial: Project) {
         recDialog = true
     }
 
-    fun openMotion() { stopPlayIfAny(); motionOn = true; motionTime = 0f; motionPlaying = false; syncMotionTarget() }
-    fun closeMotion() { commitTemplate(); motionOn = false; motionPlaying = false; motionKey = null }
+    fun openMotion() { stopPlayIfAny(); motionOn = true; motionTime = 0f; motionPlaying = false; motionSlotId = null; motionRec = 0; syncMotionTarget() }
+    fun closeMotion() { if (liveOn) liveEnd(); motionOn = false; motionPlaying = false; motionKey = null; motionRec = 0; motionSlotId = null }
     private fun stopPlayIfAny() { if (play) stopPlay() }
 
     /** Цель анимации следует за выделением: слой или (если слой в группе и [motionGroup]) вся группа. */

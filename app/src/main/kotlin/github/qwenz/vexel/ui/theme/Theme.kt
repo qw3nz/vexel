@@ -28,13 +28,12 @@ fun isDarkMode(mode: Int, system: Boolean): Boolean = when (mode) { 1, 4 -> fals
 fun QwelTheme(themeMode: Int, accent: Int, seed: Int, uiFont: String, ios: Boolean = false, mono: Boolean = false, flat: Boolean = false, clean: Boolean = false, content: @Composable () -> Unit) {
     val dark = isDarkMode(themeMode, isSystemInDarkTheme())
     val context = LocalContext.current
-    // Material 3: при фирменном акценте берём настоящую базовую схему Google (purple #6750A4), а не бирюзу Vexel
+    // стиль интерфейса (Vexel, Material 3) акцент не меняет: по умолчанию всегда бирюза Vexel
     val m3 = clean && !ios
     val accented = when {
         accent == 1 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
             if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         accent == 2 -> remember(seed, dark) { schemeFromSeed(seed, dark) }
-        m3 -> remember(dark) { if (dark) androidx.compose.material3.darkColorScheme() else androidx.compose.material3.lightColorScheme() }
         dark -> QwelDark
         else -> QwelLight
     }

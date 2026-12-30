@@ -468,8 +468,7 @@ private fun LookPage(controller: AppController) {
             tr("accent_title"),
             footer = if (canDynamic) null else tr("accent_dynamic_unavailable"),
         ) {
-            // Material 3: акцент по умолчанию - базовая схема Google (фиолетовая), в стиле Vexel - бирюзовый логотипа
-            item { SettingsChoiceRow(if (controller.appStyle == 1) "Material 3" else tr("accent_vexel"), selected = controller.accent == 0) { controller.updateAccent(0) } }
+            item { SettingsChoiceRow(tr("accent_vexel"), selected = controller.accent == 0) { controller.updateAccent(0) } }
             item { SettingsChoiceRow(tr("accent_dynamic"), selected = controller.accent == 1 && canDynamic, enabled = canDynamic) { controller.updateAccent(1) } }
             item { SettingsChoiceRow(tr("accent_custom"), selected = controller.accent == 2) { controller.updateAccent(2) } }
             if (controller.accent == 2) item {

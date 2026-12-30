@@ -43,7 +43,6 @@ import github.qwenz.vexel.anim.Evaluator
 import github.qwenz.vexel.anim.MotionDoc
 import github.qwenz.vexel.anim.Orbit
 import github.qwenz.vexel.anim.Target
-import github.qwenz.vexel.anim.Track
 import github.qwenz.vexel.anim.category
 import github.qwenz.vexel.data.Node
 import github.qwenz.vexel.data.NodeKind
@@ -53,7 +52,6 @@ import github.qwenz.vexel.ui.common.FilterChip
 import github.qwenz.vexel.ui.common.Text
 import github.qwenz.vexel.i18n.trOr
 
-private const val ORBIT_ID = "orbit-group"
 private const val SAMPLE = 200f
 private const val LEAD = 250
 
@@ -62,34 +60,6 @@ private fun sampleRect(fill: Int) =
 
 private fun sampleProject(nodes: List<Node>, bg: Int) =
     Project("catalog", "catalog", SAMPLE, SAMPLE, bg, nodes, 0L, 0L)
-
-/** Применяет шаблон к текущей цели как предпросмотр (потом - применить или отменить в панели анимации). */
-private fun applyTemplate(state: EditorState, tpl: AnimTemplate): Boolean {
-    val target = state.motionTarget ?: return false
-    val node = state.motionDoc().nodeOf(target)
-    val start = if (state.tplPreview != null) state.tplStart else state.motionTime.toInt()
-    val tracks = tpl.build(target, node, start, tpl.defaultMs)
-    pushPreview(state, tpl.id, start, tracks)
-    return true
-}
-
-private fun applyOrbit(state: EditorState): Boolean {
-    val start = if (state.tplPreview != null) state.tplStart else state.motionTime.toInt()
-    val tracks = Orbit.tracks(state.motionDoc(), state.selection.toList(), start) ?: return false
-    pushPreview(state, ORBIT_ID, start, tracks)
-    return true
-}
-
-private fun pushPreview(state: EditorState, id: String, start: Int, tracks: List<Track>) {
-    val blk = "$id#${github.qwenz.vexel.data.newId()}"
-    val tagged = tracks.map { tr -> tr.copy(keys = tr.keys.map { it.copy(blk = blk) }) }
-    state.previewTemplate(id, start) { d ->
-        val nd = d.withTracks(tagged)
-        val end = tracks.maxOfOrNull { t -> t.keys.maxOfOrNull { k -> k.t } ?: 0 } ?: 0
-        if (end > nd.durationMs) nd.copy(durationMs = end + 300) else nd
-    }
-    state.commitTemplate() // шаблон применяется сразу; отменить можно кнопкой отмены в панели
-}
 
 /** Полноэкранный каталог шаблонов: карточки с живым предпросмотром, выбор применяет шаблон к выбранному слою. */
 @Composable
@@ -153,8 +123,8 @@ fun TemplateCatalog(state: EditorState, initialCat: String = "all", onDismiss: (
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     if (showOrbit) {
-                        item(key = ORBIT_ID) {
-                            OrbitCard(clock, canOrbit) { if (applyOrbit(state)) onDismiss() }
+                        item(key = ORBIT_KIND) {
+                            OrbitCard(clock, canOrbit) { if (applyOrbitToSlots(state)) onDismiss() }
                         }
                     }
                     if (cat == "morph") {
@@ -173,7 +143,7 @@ fun TemplateCatalog(state: EditorState, initialCat: String = "all", onDismiss: (
                         }
                     }
                     items(shown, key = { it.id }) { tpl ->
-                        TemplateCard(tpl, clock, hasTarget) { if (applyTemplate(state, tpl)) onDismiss() }
+                        TemplateCard(tpl, clock, hasTarget) { if (applyTemplateToSlot(state, tpl)) onDismiss() }
                     }
                 }
             }
