@@ -17,8 +17,8 @@ android {
         applicationId = "github.qwenz.vexel"
         minSdk = 31 // минимально требуемый Glasmio
         targetSdk = 36
-        versionCode = 102
-        versionName = "3.1.0"
+        versionCode = 103
+        versionName = "3.2.0"
     }
 
     buildFeatures { compose = true }

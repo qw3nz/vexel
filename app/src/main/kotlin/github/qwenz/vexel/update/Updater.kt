@@ -27,7 +27,7 @@ import java.security.MessageDigest
 /** Откуда берём обновления. Менять здесь. */
 object UpdateConfig {
     /** Репозиторий с релизами (APK прикладывается к релизу). Пустая строка - GitHub не используется. */
-    const val GITHUB_REPO = "Cheburek-Qwenz/v3x3l"
+    const val GITHUB_REPO = "qw3nz/vexel"
 
     /** JSON в Dropbox: версия, ссылка на APK и описание. Скачивается как есть, ссылка на APK берётся из самого файла. */
     const val DROPBOX_JSON = "https://www.dropbox.com/scl/fi/t9bhehfy5ic22daj915vn/Vexel.json?rlkey=bmidhf17gxkkbmkvzrpuu5ot0&st=1t10c8dh&dl=1"
@@ -214,6 +214,8 @@ class UpdateModel(context: Context, private val localName: String, private val l
                 }
                 if (apk == null) continue
                 val tag = o.optString("tag_name")
+                // только релизы с номером версии: служебные теги (build-12, ios-ipa-...) не являются обновлениями
+                if (!VERSION_TAG.containsMatchIn(tag)) continue
                 val cand = UpdateInfo(tag, 0, o.optString("body"), apk.optString("browser_download_url"), apk.optLong("size"),
                     o.optBoolean("prerelease"), if (base == 0) "GitHub" else "GitHub (зеркало)", "")
                 val b = best
@@ -222,6 +224,8 @@ class UpdateModel(context: Context, private val localName: String, private val l
             Found(best, null)
         } catch (e: Exception) { Found(null, e.message ?: e.javaClass.simpleName) }
     }
+
+    private val VERSION_TAG = Regex("^v?\\d+\\.\\d+")
 
     private fun newerVer(a: String, b: String): Boolean {
         val x = nums(a); val y = nums(b)
