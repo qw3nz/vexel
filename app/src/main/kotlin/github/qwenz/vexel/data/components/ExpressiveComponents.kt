@@ -221,18 +221,24 @@ object ExpressiveComponents {
             }
         },
         def("nav-bar-flex", "Navigation bar (flexible)", 360f, 64f) { ox, oy, g, t ->
-            // M3 Expressive: пункты равной ширины, высота 64, индикатор 56x32 под значком, подписи всегда видны
             buildList {
                 add(rect(t, tr("background"), g, ox, oy, 360f, 64f, 0f, Tok.SURFACE_CONTAINER))
-                add(rect(t, tr("indicator"), g, ox + 32f, oy + 6f, 56f, 32f, 9999f, Tok.SECONDARY_CONTAINER).w("pick:ind"))
+                // выбранный пункт широкий (136) с иконкой и подписью, остальные узкие (72) только с иконкой
+                fun slot(j: Int, sel: Int): Float = 40f + (0 until j).sumOf { (if (it == sel) 136 else 72).toDouble() }.toFloat()
+                fun fmt(v: Float) = String.format(Locale.US, "%.2f", v)
+                add(rect(t, tr("indicator"), g, ox + slot(0, 0) + 4f, oy + 12f, 128f, 40f, 9999f, Tok.SECONDARY_CONTAINER)
+                    .w("pick:ind/" + (0 until 3).joinToString(";") { fmt(slot(it, it) + 4f) }))
                 val names = listOf(tr("home"), tr("search"), tr("profile"))
                 val icons = listOf("home", "search", "person")
-                for (i in 0 until 3) {
-                    val cx = ox + 60f + i * 120f
-                    addAll(icon(t, g, icons[i], cx, oy + 22f, if (i == 0) Tok.ON_SECONDARY_CONTAINER else Tok.ON_SURFACE_VARIANT)
-                        .pick(i, Tok.ON_SECONDARY_CONTAINER, Tok.ON_SURFACE_VARIANT))
-                    add(label(t, g, names[i], cx, oy + 50f, 12f, if (i == 0) 700 else 500, if (i == 0) Tok.ON_SURFACE else Tok.ON_SURFACE_VARIANT)
-                        .pick(i, Tok.ON_SURFACE, Tok.ON_SURFACE_VARIANT))
+                for (j in 0 until 3) {
+                    // центр иконки пункта j при выборе k
+                    fun iconC(k: Int) = if (j == k) slot(j, k) + 4f + 32f else slot(j, k) + 36f
+                    val ic = icon(t, g, icons[j], ox + iconC(0), oy + 32f, if (j == 0) Tok.ON_SECONDARY_CONTAINER else Tok.ON_SURFACE_VARIANT)
+                    for (n in ic) add(n.copy(widget = "pick:i$j/${Tok.ON_SECONDARY_CONTAINER}/${Tok.ON_SURFACE_VARIANT}/" +
+                        (0 until 3).joinToString(";") { k -> fmt(n.x - ox + iconC(k) - iconC(0)) }))
+                    val lb = labelLeft(t, g, names[j], ox + slot(j, 0) + 4f + 56f, oy + 32f, 13f, 700, Tok.ON_SECONDARY_CONTAINER)
+                    add(lb.copy(opacity = if (j == 0) 1f else 0f, widget = "pick:i$j/${Tok.ON_SECONDARY_CONTAINER}/${Tok.ON_SURFACE_VARIANT}/" +
+                        (0 until 3).joinToString(";") { k -> fmt(slot(j, k) + 4f + 56f) } + "/f"))
                 }
             }
         },

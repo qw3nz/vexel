@@ -134,7 +134,7 @@ object PlayMode {
     /** Стеклянный индикатор вкладок (роль 'pick:ind/g'): при нажатии растёт и становится линзой, при переходе растягивается. */
     fun isGlassPick(w: Widget): Boolean = w.kind == "pick" && w.part("ind")?.widget?.let { glassBase(it) != null } == true
 
-    private val STANDARD_NAV = setOf("nav-bar", "nav-bar-flex", "nav-rail", "nav-drawer")
+    private val STANDARD_NAV = setOf("nav-bar", "nav-rail", "nav-drawer")
 
     /** Навигация Material 3: индикатор не ездит между пунктами, а раскрывается на выбранном (вкладки Tabs и стекло iOS ездят). */
     fun isStandardNav(w: Widget): Boolean = w.kind == "pick" && w.group.substringAfter(ComponentDef.TAG, "") in STANDARD_NAV && !isGlassPick(w)

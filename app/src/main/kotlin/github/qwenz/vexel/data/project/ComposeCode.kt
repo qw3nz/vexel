@@ -611,6 +611,7 @@ object ComposeCode {
                     s.a("onClick = { $st = $i },")
                     s.a("icon = { ${iconCall(k.icons.getOrNull(i), c, "Icons.Filled.Check")} },")
                     s.a("label = { ${k.text(i)} },")
+                    if (k.id == "nav-bar-flex") s.a("alwaysShowLabel = false,")
                     s.dec()
                     s.a(")")
                 }
