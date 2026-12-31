@@ -5,6 +5,8 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -92,3 +94,11 @@ jobs:
             errors.txt
             sign.txt
             native.txt
+      - name: Публикация релиза
+        if: github.ref == 'refs/heads/release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ "$SIGN_KIND" = "release" ] || { echo "нет релизного ключа, релиз не выпускаю"; exit 1; }
+          cp app/build/outputs/apk/release/*.apk app-vexel.apk
+          gh release create 3.2.0 app-vexel.apk --target "$GITHUB_SHA" --title "Vexel 3.2.0" --notes-file ci/notes.md --latest
