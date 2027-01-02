@@ -145,7 +145,7 @@ fun ScreensScreen(visible: Boolean, state: EditorState, onClose: () -> Unit, onO
                             }
                             .padding(4.dp)
                             .clip(adaptiveShape(22.dp))
-                            .background(MaterialTheme.colorScheme.surface)
+                            .background(MaterialTheme.colorScheme.surface),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Box(
