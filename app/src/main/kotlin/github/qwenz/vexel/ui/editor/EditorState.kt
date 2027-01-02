@@ -1176,7 +1176,7 @@ class EditorState(initial: Project) {
     fun copyKey(slot: github.qwenz.vexel.anim.MotionSlot, ref: MotionKeyRef) {
         val k = slot.tracks.firstOrNull { it.id == ref.trackId }?.keys?.getOrNull(ref.index) ?: return
         keyClipboard = k
-        flashMessage(trOr("key_copied", "Ключ скопирован"))
+        flashMessage(github.qwenz.vexel.i18n.trOr("key_copied", "Ключ скопирован"))
     }
 
     /** Вставляет скопированный ключ в дорожку [trackId] слота [slot] в момент курсора (или в [at]). */
