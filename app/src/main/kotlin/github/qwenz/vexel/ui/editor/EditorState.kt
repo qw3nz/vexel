@@ -1092,9 +1092,15 @@ class EditorState(initial: Project) {
     var motionTarget by mutableStateOf<github.qwenz.vexel.anim.Target?>(null)
     var motionKey by mutableStateOf<MotionKeyRef?>(null)
     private val motionUndo = ArrayDeque<github.qwenz.vexel.anim.MotionData>()
+    private val motionRedo = ArrayDeque<github.qwenz.vexel.anim.MotionData>()
     private var motionLastTag: String? = null
     private var motionLastAt = 0L
     val motionCanUndo: Boolean get() = motionUndo.isNotEmpty()
+    val motionCanRedo: Boolean get() = motionRedo.isNotEmpty()
+
+    /** Скопированная анимация слоя (его слоты) - вставляется на другой слой кнопкой «Вставить анимацию». */
+    var slotClipboard by mutableStateOf<List<github.qwenz.vexel.anim.MotionSlot>?>(null)
+        private set
 
     private var evData: github.qwenz.vexel.anim.MotionData? = null
     private var evNodes: List<Node>? = null
@@ -1128,6 +1134,7 @@ class EditorState(initial: Project) {
         val now = android.os.SystemClock.uptimeMillis()
         if (tag == null || tag != motionLastTag || now - motionLastAt > 700) {
             motionUndo.addLast(motion); if (motionUndo.size > 100) motionUndo.removeFirst()
+            motionRedo.clear()
         }
         motionLastTag = tag; motionLastAt = now
     }
@@ -1293,8 +1300,61 @@ class EditorState(initial: Project) {
 
     fun undoMotion() {
         val prev = motionUndo.removeLastOrNull() ?: return
+        motionRedo.addLast(motion); if (motionRedo.size > 100) motionRedo.removeFirst()
         motion = prev; motionKey = null; motionLastTag = null; touch()
         if (motionSlot() == null) { motionSlotId = null; motionRec = 0 }
+    }
+
+    /** Вернуть отменённую правку анимации. */
+    fun redoMotion() {
+        val next = motionRedo.removeLastOrNull() ?: return
+        motionUndo.addLast(motion); if (motionUndo.size > 100) motionUndo.removeFirst()
+        motion = next; motionKey = null; motionLastTag = null; touch()
+        if (motionSlot() == null) { motionSlotId = null; motionRec = 0 }
+    }
+
+    /** Скопировать всю анимацию выбранного слоя (его слоты), чтобы вставить её на другой слой. */
+    fun copyTargetSlots(): Int {
+        val t = motionTarget ?: return 0
+        val list = motion.slots.filter { it.target == t }
+        if (list.isEmpty()) return 0
+        slotClipboard = list
+        flashMessage(github.qwenz.vexel.i18n.trOr("slot_copied", "Анимация скопирована") + ": " + list.size)
+        return list.size
+    }
+
+    /** Цели для вставки анимации: все выбранные слои (или группа, если включён режим компонента). */
+    private fun pasteTargets(): List<github.qwenz.vexel.anim.Target> {
+        val out = ArrayList<github.qwenz.vexel.anim.Target>()
+        for (id in selection) {
+            val n = nodes.firstOrNull { it.id == id } ?: continue
+            val t = if (motionGroup && n.group.isNotEmpty()) github.qwenz.vexel.anim.Target(true, n.group) else github.qwenz.vexel.anim.Target(false, n.id)
+            if (t !in out) out += t
+        }
+        if (out.isEmpty()) motionTarget?.let { out += it }
+        return out
+    }
+
+    /**
+     * Вставляет скопированную анимацию на выбранный слой (или сразу на все выбранные слои).
+     * Прежние слоты этих слоёв заменяются - вернуть можно отменой.
+     */
+    fun pasteSlots(): Int {
+        val cb = slotClipboard ?: return 0
+        val targets = pasteTargets()
+        if (cb.isEmpty() || targets.isEmpty()) return 0
+        val added = ArrayList<github.qwenz.vexel.anim.MotionSlot>()
+        for (t in targets) for (s in cb) {
+            added += s.copy(
+                id = newId(), target = t,
+                tracks = s.tracks.map { tr -> tr.copy(id = newId(), target = t) },
+            )
+        }
+        editSlots { all -> all.filter { it.target !in targets } + added }
+        flashMessage(github.qwenz.vexel.i18n.trOr("slot_pasted", "Анимация вставлена") + ": " + targets.size)
+        val first = added.firstOrNull { it.target == motionTarget } ?: added.firstOrNull()
+        if (first != null) openSlot(first.id)
+        return targets.size
     }
 
     fun setMotionDuration(ms: Int) { motion = motion.copy(durationMs = ms.coerceIn(500, 30000)); touch() }
@@ -1326,7 +1386,7 @@ class EditorState(initial: Project) {
     /** Отметка 'перейти на экран' на текущем моменте анимации этого экрана (одна на экран). */
     fun setJump(toPageId: String?) {
         val here = pages.getOrNull(activePage)?.id ?: return
-        motionUndo.addLast(motion); if (motionUndo.size > 100) motionUndo.removeFirst()
+        motionUndo.addLast(motion); if (motionUndo.size > 100) motionUndo.removeFirst(); motionRedo.clear()
         val rest = motion.jumps.filter { it.from != here }
         motion = motion.copy(jumps = if (toPageId == null) rest else rest + github.qwenz.vexel.anim.Jump(motionTime.toInt().coerceAtLeast(50), here, toPageId))
         touch()
@@ -1335,7 +1395,7 @@ class EditorState(initial: Project) {
     /** Растянуть или сжать всю анимацию по времени: ключи, длительность и моменты переходов умножаются на [k]. */
     fun stretchMotion(k: Float) {
         if (k <= 0f || motion.isEmpty) return
-        motionUndo.addLast(motion); if (motionUndo.size > 100) motionUndo.removeFirst()
+        motionUndo.addLast(motion); if (motionUndo.size > 100) motionUndo.removeFirst(); motionRedo.clear()
         motion = motion.copy(
             slots = motion.slots.map { sl -> sl.resized((sl.len * k).toInt()).copy(start = (sl.start * k).toInt()) },
             durationMs = (motion.durationMs * k).toInt().coerceIn(500, 30000),
@@ -1348,7 +1408,7 @@ class EditorState(initial: Project) {
     /** Сдвинуть момент перехода текущего экрана на [deltaMs]; при необходимости удлиняет анимацию, чтобы переход в неё помещался. */
     fun nudgeJump(deltaMs: Int) {
         val j = currentJump() ?: return
-        motionUndo.addLast(motion); if (motionUndo.size > 100) motionUndo.removeFirst()
+        motionUndo.addLast(motion); if (motionUndo.size > 100) motionUndo.removeFirst(); motionRedo.clear()
         val t = (j.t + deltaMs).coerceIn(50, 30000)
         motion = motion.copy(
             jumps = motion.jumps.map { if (it === j) it.copy(t = t) else it },

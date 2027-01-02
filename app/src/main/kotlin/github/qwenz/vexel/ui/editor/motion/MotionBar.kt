@@ -89,6 +89,7 @@ fun MotionBar(state: EditorState, onVideo: () -> Unit) {
     var catalog by remember { mutableStateOf<String?>(null) }
     var durDialog by remember { mutableStateOf(false) }
     var screenPage by remember { mutableStateOf(false) }
+    var tall by remember { mutableStateOf(false) }
     if (durDialog) DurationDialog(state) { durDialog = false }
     catalog?.let { cat -> TemplateCatalog(state, cat) { catalog = null } }
 
@@ -100,8 +101,8 @@ fun MotionBar(state: EditorState, onVideo: () -> Unit) {
         if (slot != null && sel.isNotEmpty() && slot.target != state.motionTarget) state.openSlot(null)
     }
     val slot = state.motionSlot()
-    // высота содержимого постоянная: панель не прыгает между списком, слотом и записью
-    val bodyH = (LocalConfiguration.current.screenHeightDp * 0.29f).dp
+    // высота содержимого постоянная: панель не прыгает между списком, слотом и записью; ручка сверху растягивает её на пол-экрана
+    val bodyH = (LocalConfiguration.current.screenHeightDp * (if (tall) 0.56f else 0.29f)).dp
 
     // лист помещается в место над панелью, чтобы слой было видно и его можно было тащить; при выходе вид возвращается
     val density = LocalDensity.current
@@ -120,6 +121,9 @@ fun MotionBar(state: EditorState, onVideo: () -> Unit) {
         classicElevation = if (github.qwenz.vexel.ui.common.UiStyle.modern) 3.dp else 6.dp,
     ) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.fillMaxWidth().height(14.dp).clickable { tall = !tall }, contentAlignment = Alignment.Center) {
+                Box(Modifier.size(width = 40.dp, height = 4.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)))
+            }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 BarIcon(
                     if (state.motionPlaying) Ico.Stop else Ico.Play,
@@ -138,6 +142,7 @@ fun MotionBar(state: EditorState, onVideo: () -> Unit) {
                     selected = state.motion.loop,
                 )
                 BarIcon(Ico.Undo, tr("undo"), { state.undoMotion() }, enabled = state.motionCanUndo)
+                BarIcon(Ico.Redo, tr("redo"), { state.redoMotion() }, enabled = state.motionCanRedo)
                 BarIcon(Ico.Screens, trOr("motion_screen", "Экран и видео"), { screenPage = !screenPage }, selected = screenPage)
                 BarIcon(Ico.Check, trOr("done", "Готово"), { state.closeMotion() })
             }
@@ -148,7 +153,7 @@ fun MotionBar(state: EditorState, onVideo: () -> Unit) {
             ) {
                 when {
                     screenPage -> ScreenSettings(state, onVideo) { catalog = "screens" }
-                    slot == null -> SlotList(state)
+                    slot == null -> SlotList(state) { catalog = it }
                     else -> SlotEditor(state, slot) { catalog = it }
                 }
             }

@@ -630,6 +630,7 @@ fun EditorCanvas(
                 LayerBackdrop(blurLayers, shownNodes, morphOf, Color(state.background), state.width, state.height, state.scale)
             } else null
             drawNodes(shownNodes, morphOf, backdrop)
+            if (state.motionOn && !state.play && state.motionSlot() != null) drawMotionPath(state, d, primary, scheme.tertiary)
             state.playFx?.let { fx -> drawPlayFx(fx, state.playFxT, state.background, state.width, state.height) }
             // маска в документе не видна - в редакторе показываем её контур пунктиром (в экспорт он не попадает)
             for (n in state.nodes) if (!state.play && n.isMask && n.visible) {
@@ -646,6 +647,38 @@ fun EditorCanvas(
             drawGuides(state, guideColor, d)
             drawMarquee(state, guideColor, d)
             drawSelection(state, d, primary, surface)
+        }
+    }
+}
+
+
+/** Траектория открытого слота: путь по ключам X/Y и ромбики-ключи. Выбранный ключ крупнее. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawMotionPath(state: EditorState, d: Float, color: Color, keyColor: Color) {
+    val slot = state.motionSlot() ?: return
+    val target = slot.target
+    val base: Offset = (if (target.group) boundsOf(state.nodes.filter { it.group == target.ref })?.let { Offset(it.cx, it.cy) }
+    else state.nodes.firstOrNull { it.id == target.ref }?.let { Offset(it.cx, it.cy) }) ?: return
+    val doc = state.motionDoc()
+    val hasXY = slot.tracks.any { (it.prop == Prop.X || it.prop == Prop.Y) && it.keys.isNotEmpty() }
+    if (!hasXY) return
+    val start = slot.start.toFloat()
+    val steps = 48
+    val path = Path()
+    for (i in 0..steps) {
+        val ms = start + slot.len * i / steps
+        val p = base + Offset(doc.valueAt(target, Prop.X, ms), doc.valueAt(target, Prop.Y, ms))
+        if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y)
+    }
+    drawPath(path, color.copy(alpha = 0.75f), style = Stroke(1.5f * d / state.scale))
+    for (tr in slot.tracks) {
+        if ((tr.prop != Prop.X && tr.prop != Prop.Y) || tr.keys.isEmpty()) continue
+        tr.keys.forEachIndexed { i, k ->
+            val ms = start + k.t
+            val p = base + Offset(doc.valueAt(target, Prop.X, ms), doc.valueAt(target, Prop.Y, ms))
+            val on = state.motionKey?.let { it.trackId == tr.id && it.index == i } == true
+            val r = (if (on) 5f else 3f) * d / state.scale
+            drawCircle(if (on) keyColor else color, r, p)
+            drawCircle(Color.White, r * 0.4f, p)
         }
     }
 }

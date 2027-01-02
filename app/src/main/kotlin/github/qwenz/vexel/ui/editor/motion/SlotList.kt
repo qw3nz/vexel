@@ -5,12 +5,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -19,17 +22,20 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import github.qwenz.vexel.anim.AnimTemplates
 import github.qwenz.vexel.anim.MotionSlot
 import github.qwenz.vexel.i18n.tr
 import github.qwenz.vexel.i18n.trOr
 import github.qwenz.vexel.ui.common.Button
+import github.qwenz.vexel.ui.common.FilledTonalButton
+import github.qwenz.vexel.ui.common.FilterChip
 import github.qwenz.vexel.ui.common.Text
 import github.qwenz.vexel.ui.common.VexelSwitch
 import github.qwenz.vexel.ui.common.adaptiveShape
 
 /** Список слотов выбранного слоя (или всех слоёв экрана, когда ничего не выбрано). */
 @Composable
-internal fun SlotList(state: EditorState) {
+internal fun SlotList(state: EditorState, openCatalog: (String) -> Unit) {
     val c = MaterialTheme.colorScheme
     val target = state.motionTarget
     val doc = state.motionDoc()
@@ -47,6 +53,21 @@ internal fun SlotList(state: EditorState) {
         if (targeted) doc.targetName(target!!) else trOr("slot_all", "Все слоты экрана"),
         style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
     )
+    if (targeted) {
+        // быстрые шаблоны: один тап - и в слоте уже есть движение
+        val quick = remember { listOf("emerge", "fade-in", "slide-up", "pop-in", "pulse", "spin").mapNotNull { id -> AnimTemplates.list.firstOrNull { it.id == id } } }
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            for (tpl in quick) FilterChip(selected = false, onClick = { applyTemplateToSlot(state, tpl) }, label = { Text(trOr("tpl_" + tpl.id, tpl.name)) })
+            FilterChip(selected = false, onClick = { openCatalog("all") }, label = { Text(tr("tpl_catalog")) })
+        }
+        val clip = state.slotClipboard
+        if (clip != null && clip.isNotEmpty()) {
+            val n = if (state.selection.size > 1) state.selection.size else 1
+            FilledTonalButton(onClick = { state.pasteSlots() }, modifier = Modifier.fillMaxWidth()) {
+                Text(trOr("slot_paste", "Вставить анимацию") + " (" + clip.size + ")" + if (n > 1) " → " + n else "")
+            }
+        }
+    }
     for (slot in shown) SlotCard(state, slot, if (targeted) null else doc.targetName(slot.target))
     if (targeted) {
         Button(onClick = { state.createSlot(target!!) }, modifier = Modifier.fillMaxWidth()) { Text("+ " + trOr("slot_new", "Новый пустой слот")) }
