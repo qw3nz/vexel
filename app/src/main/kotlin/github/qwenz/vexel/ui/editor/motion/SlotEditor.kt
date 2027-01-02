@@ -427,7 +427,7 @@ private fun Curves(state: EditorState, slot: MotionSlot) {
         if (!open) return
     }
     val shown = key?.curve ?: slot.tracks.firstOrNull { it.keys.isNotEmpty() }?.keys?.first()?.curve ?: return
-    fun apply(curve: Curve, tag: String?) {
+    fun setCurve(curve: Curve, tag: String?) {
         state.updateSlot(slot.id, tag) { s ->
             s.copy(tracks = s.tracks.map { t ->
                 t.copy(keys = t.keys.mapIndexed { i, k ->
@@ -436,21 +436,21 @@ private fun Curves(state: EditorState, slot: MotionSlot) {
             })
         }
     }
-    CurveEditor(shown, apply)
+    CurveEditor(shown, ::setCurve)
     Text(
         if (key == null) trOr("curve_for_slot", "Кривая применится ко всем ключам слота")
         else trOr("curve_for_key", "Кривая от этого ключа до следующего"),
         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     if (shown !is Curve.Bezier) {
-        FilterChip(selected = false, onClick = { apply(Curve.Bezier(0.25f, 0.1f, 0.25f, 1f), null) }, label = { Text(trOr("curve_custom", "Своя кривая")) })
+        FilterChip(selected = false, onClick = { setCurve(Curve.Bezier(0.25f, 0.1f, 0.25f, 1f), null) }, label = { Text(trOr("curve_custom", "Своя кривая")) })
     }
     for (g in CurvePresets.groups) {
         Text(trOr("cg_" + g.id, g.name), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (p in g.presets) {
                 FilterChip(selected = shown == p.curve, onClick = {
-                    apply(p.curve, null)
+                    setCurve(p.curve, null)
                     state.motionPlaying = false; state.motionSeek(slot.start.toFloat()); state.motionPlaying = true
                 }, label = { Text(trOr("curve_" + p.id, p.name)) })
             }
@@ -460,28 +460,28 @@ private fun Curves(state: EditorState, slot: MotionSlot) {
 
 /** Редактор кривой скорости: у Безье ручки тянутся пальцем, у пружины и остальных - ползунки параметров. */
 @Composable
-private fun CurveEditor(curve: Curve, apply: (Curve, String?) -> Unit) {
+private fun CurveEditor(curve: Curve, set: (Curve, String?) -> Unit) {
     when (curve) {
-        is Curve.Bezier -> BezierEditor(curve, apply)
+        is Curve.Bezier -> BezierEditor(curve, set)
         is Curve.Spring -> {
-            ParamSlider(trOr("curve_stiffness", "Жёсткость"), curve.stiffness, 50f..3000f) { v -> apply(curve.copy(stiffness = v), "curve-spring") }
-            ParamSlider(trOr("curve_damping", "Затухание"), curve.damping, 0.1f..1.5f) { v -> apply(curve.copy(damping = v), "curve-spring") }
+            ParamSlider(trOr("curve_stiffness", "Жёсткость"), curve.stiffness, 50f..3000f) { v -> set(curve.copy(stiffness = v), "curve-spring") }
+            ParamSlider(trOr("curve_damping", "Затухание"), curve.damping, 0.1f..1.5f) { v -> set(curve.copy(damping = v), "curve-spring") }
             CurvePreview(curve)
         }
         is Curve.Bounce -> {
-            ParamSlider(trOr("curve_bounces", "Отскоки"), curve.bounces.toFloat(), 1f..8f) { v -> apply(curve.copy(bounces = v.roundToInt().coerceIn(1, 8)), "curve-bounce") }
-            ParamSlider(trOr("curve_restitution", "Упругость"), curve.restitution, 0.1f..0.9f) { v -> apply(curve.copy(restitution = v), "curve-bounce") }
+            ParamSlider(trOr("curve_bounces", "Отскоки"), curve.bounces.toFloat(), 1f..8f) { v -> set(curve.copy(bounces = v.roundToInt().coerceIn(1, 8)), "curve-bounce") }
+            ParamSlider(trOr("curve_restitution", "Упругость"), curve.restitution, 0.1f..0.9f) { v -> set(curve.copy(restitution = v), "curve-bounce") }
             CurvePreview(curve)
         }
         is Curve.Elastic -> {
-            ParamSlider(trOr("curve_cycles", "Колебания"), curve.cycles, 0.5f..10f) { v -> apply(curve.copy(cycles = v), "curve-elastic") }
-            ParamSlider(trOr("curve_decay", "Затухание"), curve.decay, 2f..20f) { v -> apply(curve.copy(decay = v), "curve-elastic") }
+            ParamSlider(trOr("curve_cycles", "Колебания"), curve.cycles, 0.5f..10f) { v -> set(curve.copy(cycles = v), "curve-elastic") }
+            ParamSlider(trOr("curve_decay", "Затухание"), curve.decay, 2f..20f) { v -> set(curve.copy(decay = v), "curve-elastic") }
             CurvePreview(curve)
         }
         is Curve.Steps -> {
-            ParamSlider(trOr("curve_steps_n", "Ступени"), curve.count.toFloat(), 1f..16f) { v -> apply(curve.copy(count = v.roundToInt().coerceIn(1, 16)), "curve-steps") }
+            ParamSlider(trOr("curve_steps_n", "Ступени"), curve.count.toFloat(), 1f..16f) { v -> set(curve.copy(count = v.roundToInt().coerceIn(1, 16)), "curve-steps") }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                VexelSwitch(curve.jumpEnd, { on -> apply(curve.copy(jumpEnd = on), null) })
+                VexelSwitch(curve.jumpEnd, { on -> set(curve.copy(jumpEnd = on), null) })
                 Text(trOr("curve_jump_end", "Скачок в конце"), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
             }
             CurvePreview(curve)
@@ -503,7 +503,7 @@ private fun ParamSlider(label: String, value: Float, range: ClosedFloatingPointR
 
 /** Безье с двумя ручками: точки (x1,y1) и (x2,y2) тянутся пальцем прямо на графике. */
 @Composable
-private fun BezierEditor(curve: Curve.Bezier, apply: (Curve, String?) -> Unit) {
+private fun BezierEditor(curve: Curve.Bezier, set: (Curve, String?) -> Unit) {
     val c = MaterialTheme.colorScheme
     val cur by rememberUpdatedState(curve)
     var run by remember { androidx.compose.runtime.mutableIntStateOf(0) }
@@ -534,7 +534,7 @@ private fun BezierEditor(curve: Curve.Bezier, apply: (Curve, String?) -> Unit) {
                     val ny = (yLo + (1f - (ch.position.y - pad) / h) * (yHi - yLo)).coerceIn(yLo, yHi)
                     val b = cur
                     val n = if (handle == 1) b.copy(x1 = nx, y1 = ny) else b.copy(x2 = nx, y2 = ny)
-                    apply(n, "bez:$run")
+                    set(n, "bez:$run")
                 }
             },
     ) {
