@@ -41,6 +41,24 @@ internal fun applyTemplateToSlot(state: EditorState, tpl: AnimTemplate): Boolean
     return true
 }
 
+/** Каскад: один шаблон раскладывается по всем выделенным слоям с задержкой [staggerMs] между ними. */
+internal fun applyTemplateCascade(state: EditorState, tpl: AnimTemplate, staggerMs: Int = 80): Int {
+    val sel = state.selection.toList()
+    if (sel.size < 2) return 0
+    val base = state.motionSlot()?.start ?: state.motionTime.toInt()
+    val doc = state.motionDoc()
+    val targets = sel.map { github.qwenz.vexel.anim.Target(false, it) }.filter { doc.nodeOf(it) != null }
+    if (targets.isEmpty()) return 0
+    val added = targets.mapIndexed { i, target ->
+        val tracks = tpl.build(target, doc.nodeOf(target), 0, tpl.defaultMs)
+        MotionSlot(newId(), target, start = (base + i * staggerMs).coerceAtMost((MotionSlot.MAX_TIME - tpl.defaultMs).coerceAtLeast(0))).filled(tpl.id, tracks)
+    }
+    state.editSlots { all -> all.filter { it.target !in targets } + added }
+    state.openSlot(null)
+    state.motionSeek(base.toFloat()); state.motionPlaying = true
+    return targets.size
+}
+
 /** Орбита: по слоту на каждый летающий слой. */
 internal fun applyOrbitToSlots(state: EditorState): Boolean {
     val open = state.motionSlot()

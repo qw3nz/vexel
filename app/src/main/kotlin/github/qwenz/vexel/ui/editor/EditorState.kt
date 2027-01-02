@@ -1100,6 +1100,8 @@ class EditorState(initial: Project) {
 
     /** Скопированная анимация слоя (его слоты) - вставляется на другой слой кнопкой «Вставить анимацию». */
     var slotClipboard by mutableStateOf<List<github.qwenz.vexel.anim.MotionSlot>?>(null)
+    /** Буфер ключа: значение, цвет, фигура и кривая скопированного ключа (время своё у каждого). */
+    var keyClipboard by mutableStateOf<github.qwenz.vexel.anim.Key?>(null)
         private set
 
     private var evData: github.qwenz.vexel.anim.MotionData? = null
@@ -1168,6 +1170,27 @@ class EditorState(initial: Project) {
         editSlots { it + slot }
         openSlot(slot.id)
         return slot.id
+    }
+
+    /** Копирует ключ [ref] слота [slot] в буфер ключей. */
+    fun copyKey(slot: github.qwenz.vexel.anim.MotionSlot, ref: MotionKeyRef) {
+        val k = slot.tracks.firstOrNull { it.id == ref.trackId }?.keys?.getOrNull(ref.index) ?: return
+        keyClipboard = k
+        flashMessage(trOr("key_copied", "Ключ скопирован"))
+    }
+
+    /** Вставляет скопированный ключ в дорожку [trackId] слота [slot] в момент курсора (или в [at]). */
+    fun pasteKey(slot: github.qwenz.vexel.anim.MotionSlot, trackId: String, at: Int? = null) {
+        val k = keyClipboard ?: return
+        val t = (at ?: (Math.round(motionTime) - slot.start)).coerceIn(0, slot.len)
+        val fresh = k.copy(t = t, blk = "")
+        updateSlot(slot.id) { s ->
+            s.copy(tracks = s.tracks.map { tr ->
+                if (tr.id != trackId) tr else tr.copy(keys = (tr.keys.filter { kotlin.math.abs(it.t - t) > 15 } + fresh).sortedBy { it.t })
+            })
+        }
+        val ni = motionSlot()?.tracks?.firstOrNull { it.id == trackId }?.keys?.indexOfFirst { kotlin.math.abs(it.t - t) <= 1 } ?: -1
+        if (ni >= 0) motionKey = MotionKeyRef(trackId, ni)
     }
 
     fun openSlot(id: String?) {

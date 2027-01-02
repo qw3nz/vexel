@@ -307,6 +307,7 @@ private fun Tracks(state: EditorState, slot: MotionSlot) {
                     if (now >= 0f && now <= len) drawLine(c.error, Offset(pad + w * now / len, 0f), Offset(pad + w * now / len, size.height), 1.dp.toPx())
                 }
             }
+            if (state.keyClipboard != null) BarIcon(Ico.Paste, trOr("key_paste", "Вставить ключ в курсор") + " " + propLabel(tr.prop), { state.pasteKey(slot, tr.id) }, tint = c.tertiary)
             BarIcon(Ico.Add, trOr("key_add", "Ключ здесь") + " " + propLabel(tr.prop), { addKeyAtCursor(state, slot, tr) }, tint = c.primary)
             BarIcon(Ico.Close, trOr("blk_delete", "Удалить") + " " + propLabel(tr.prop), {
                 state.motionKey = null
@@ -368,6 +369,8 @@ private fun KeyPanel(state: EditorState, slot: MotionSlot, track: Track, ref: Mo
         )
         BarIcon(Ico.Minus, trOr("key_earlier", "Раньше"), { moveKey(-50) }, enabled = key.t > 0)
         BarIcon(Ico.Add, trOr("key_later", "Позже"), { moveKey(50) }, enabled = key.t < slot.len)
+        BarIcon(Ico.Copy, trOr("key_copy", "Копировать ключ"), { state.copyKey(slot, ref) })
+        BarIcon(Ico.Paste, trOr("key_paste_here", "Вставить ключ сюда"), { state.pasteKey(slot, track.id, key.t) }, enabled = state.keyClipboard != null)
         BarIcon(Ico.Close, trOr("key_delete", "Удалить ключ"), {
             state.motionKey = null
             state.updateSlot(slot.id) { s ->

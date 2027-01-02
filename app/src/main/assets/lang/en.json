@@ -1409,5 +1409,9 @@
   "prop_shb": "Shadow",
   "bar_mini": "Compact",
   "bar_hide": "Hide bar",
-  "float_bar": "Floating bar"
+  "float_bar": "Floating bar",
+  "key_copied": "Key copied",
+  "key_copy": "Copy key",
+  "key_paste": "Paste key",
+  "key_paste_here": "Paste key here"
 }

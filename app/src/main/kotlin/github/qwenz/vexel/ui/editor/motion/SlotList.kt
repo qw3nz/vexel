@@ -57,7 +57,11 @@ internal fun SlotList(state: EditorState, openCatalog: (String) -> Unit) {
         // быстрые шаблоны: один тап - и в слоте уже есть движение
         val quick = remember { listOf("emerge", "fade-in", "slide-up", "pop-in", "pulse", "spin").mapNotNull { id -> AnimTemplates.list.firstOrNull { it.id == id } } }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            for (tpl in quick) FilterChip(selected = false, onClick = { applyTemplateToSlot(state, tpl) }, label = { Text(trOr("tpl_" + tpl.id, tpl.name)) })
+            for (tpl in quick) FilterChip(selected = false, onClick = {
+                // несколько слоёв выделено - шаблон ложится каскадом с задержкой
+                if (state.selection.size > 1 && applyTemplateCascade(state, tpl) > 0) return@FilterChip
+                applyTemplateToSlot(state, tpl)
+            }, label = { Text(trOr("tpl_" + tpl.id, tpl.name)) })
             FilterChip(selected = false, onClick = { openCatalog("all") }, label = { Text(tr("tpl_catalog")) })
         }
         val clip = state.slotClipboard
