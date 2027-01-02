@@ -702,7 +702,8 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFrames(state: E
         // за краем экрана не рисуем
         if (tl.x > size.width || tl.x + w < 0f || tl.y > size.height + 24f * d || tl.y + h < 0f) continue
         if (i == state.activePage) {
-            if (pages.size > 1) label(pages[i].name, tl.x, tl.y, w, active)
+            // имя открытого экрана над фреймом - как подпись фрейма в Figma
+            label(pages[i].name, tl.x, tl.y, w, active)
             continue
         }
         if (i == pages.size) {

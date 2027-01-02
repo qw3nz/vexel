@@ -17,6 +17,7 @@ import github.qwenz.vexel.ui.common.LocalBackdrop
 import github.qwenz.vexel.ui.common.rememberGlassBackdrop
 import github.qwenz.vexel.ui.common.recordBackdrop
 import github.qwenz.vexel.ui.common.recordGlasmio
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -673,6 +674,14 @@ fun EditorScreen(state: EditorState, controller: AppController, onBack: () -> Un
                         "${(state.scale / density.density * 100).roundToInt()}%",
                         Modifier.padding(horizontal = 14.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge,
                     )
+                }
+                // как в Figma: масштаб по шагам, центр - середина экрана
+                val zoomAt = { k: Float -> state.zoomAt(k, Offset(state.viewSize.width / 2f, state.viewSize.height / 2f)) }
+                github.qwenz.vexel.ui.common.GlassActions(CircleShape, classicColor = MaterialTheme.colorScheme.surfaceContainerHigh, classicElevation = 2.dp) {
+                    QIconButton(Ico.Minus, { zoomAt(1f / 1.25f) }, label = trOr("zoom_out", "Уменьшить"), size = 36.dp)
+                }
+                github.qwenz.vexel.ui.common.GlassActions(CircleShape, classicColor = MaterialTheme.colorScheme.surfaceContainerHigh, classicElevation = 2.dp) {
+                    QIconButton(Ico.Add, { zoomAt(1.25f) }, label = trOr("zoom_in", "Увеличить"), size = 36.dp)
                 }
                 if (!state.play) {
                     github.qwenz.vexel.ui.common.GlassActions(CircleShape, classicColor = MaterialTheme.colorScheme.surfaceContainerHigh, classicElevation = 2.dp) {

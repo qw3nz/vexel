@@ -52,6 +52,9 @@ import github.qwenz.vexel.data.NodeKind
 import github.qwenz.vexel.data.levels
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.gestures.detectDragGestures
 import github.qwenz.vexel.i18n.tr
 import github.qwenz.vexel.i18n.trOr
@@ -405,6 +408,12 @@ fun FigmaLayersTree(state: EditorState) {
     var renameId by remember { mutableStateOf<String?>(null) }
     var collapsed by remember { mutableStateOf(setOf<String>()) }
     val q = query.trim()
+    // перетаскивание слоя за долгое нажатие: порядок в списке = порядок отрисовки сверху вниз
+    val rowPx = with(LocalDensity.current) { 40.dp.toPx() }
+    var dragId by remember { mutableStateOf<String?>(null) }
+    var dragDy by remember { mutableStateOf(0f) }
+    var dragFrom by remember { mutableStateOf(-1) }
+    var dragTo by remember { mutableStateOf(-1) }
 
     val rows = ArrayList<TreeRow>()
     if (q.isNotEmpty()) {
@@ -434,6 +443,7 @@ fun FigmaLayersTree(state: EditorState) {
                 cursorBrush = SolidColor(scheme.primary), modifier = Modifier.fillMaxWidth(),
             )
         }
+        val nodeRows = rows.filter { it.node != null }.map { it.node!! }
         for (r in rows) {
             val n = r.node
             val indent = (r.depth * 16).dp
@@ -458,13 +468,49 @@ fun FigmaLayersTree(state: EditorState) {
                 }
             } else {
                 val selected = n.id in state.selection
+                val dragging = dragId == n.id
+                val dropHere = dragId != null && !dragging && dragTo >= 0 && nodeRows.getOrNull(dragTo)?.id == n.id
                 Row(
                     Modifier.fillMaxWidth().padding(start = indent).height(38.dp).clip(DsShape.xs)
-                        .background(if (selected) scheme.secondaryContainer else Color.Transparent)
-                        .pointerInput(n.id) {
+                        .zIndex(if (dragging) 2f else 0f)
+                        .graphicsLayer {
+                            if (dragging) { translationY = dragDy; shadowElevation = 16f; scaleX = 1.02f; scaleY = 1.02f }
+                        }
+                        .background(
+                            when {
+                                dragging -> scheme.surfaceContainerHigh
+                                dropHere -> scheme.tertiaryContainer
+                                selected -> scheme.secondaryContainer
+                                else -> Color.Transparent
+                            },
+                        )
+                        .pointerInput(n.id, nodeRows.size) {
                             detectTapGestures(
-                                onLongPress = { renameId = n.id },
+                                onDoubleTap = { renameId = n.id },
                                 onTap = { if (state.multi) state.toggle(n.id) else if (n.levels.isNotEmpty()) state.selectInside(n.id) else state.select(setOf(n.id)) },
+                            )
+                        }
+                        .pointerInput(n.id, nodeRows.size, query) {
+                            detectDragGesturesAfterLongPress(
+                                onDragStart = {
+                                    val i = nodeRows.indexOfFirst { it.id == n.id }
+                                    if (i >= 0) { dragId = n.id; dragFrom = i; dragTo = i; dragDy = 0f }
+                                },
+                                onDrag = { ch, d ->
+                                    ch.consume()
+                                    dragDy += d.y
+                                    dragTo = (dragFrom + (dragDy / rowPx).roundToInt()).coerceIn(0, nodeRows.lastIndex.coerceAtLeast(0))
+                                },
+                                onDragEnd = {
+                                    val id = dragId
+                                    if (id != null && dragFrom >= 0 && dragTo >= 0 && dragTo != dragFrom) {
+                                        // индекс в списке слоёв (сверху вниз) переводим в индекс порядка отрисовки (снизу вверх)
+                                        val total = state.nodes.size
+                                        state.moveNodeTo(id, (total - 1 - dragTo).coerceIn(0, total - 1))
+                                    }
+                                    dragId = null; dragFrom = -1; dragTo = -1; dragDy = 0f
+                                },
+                                onDragCancel = { dragId = null; dragFrom = -1; dragTo = -1; dragDy = 0f },
                             )
                         }
                         .padding(start = 6.dp),

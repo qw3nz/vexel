@@ -795,6 +795,18 @@ class EditorState(initial: Project) {
 
     fun hasGroupSelected() = selectedNodes().any { it.levels.isNotEmpty() }
 
+    /** Переносит слой [id] на позицию [toIndex] в порядке отрисовки (0 - самый нижний, конец списка - верхний). */
+    fun moveNodeTo(id: String, toIndex: Int) {
+        edit("mvz") { l ->
+            val from = l.indexOfFirst { it.id == id }
+            if (from < 0) return@edit l
+            val m = l.toMutableList()
+            val n = m.removeAt(from)
+            m.add(toIndex.coerceIn(0, m.size), n)
+            m
+        }
+    }
+
     fun reorder(forward: Boolean, toEnd: Boolean) {
         val ids = selection
         if (ids.isEmpty()) return
