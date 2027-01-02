@@ -40,6 +40,11 @@ object UiStyle {
     /** Новая панель свойств (вкладки) и её размер: false - компактная, true - большая. */
     var newProps by mutableStateOf(false)
     var bigProps by mutableStateOf(false)
+    /** Плавающая мини-панель у выделения: сдвиг от авто-позиции (dp), компактный вид и скрыта ли она. */
+    var barDx by androidx.compose.runtime.mutableFloatStateOf(0f)
+    var barDy by androidx.compose.runtime.mutableFloatStateOf(0f)
+    var barMini by mutableStateOf(false)
+    var barHidden by mutableStateOf(false)
 }
 
 /** Пункты меню описываются обычным кодом: Glasmio должен знать их число ещё до открытия. */

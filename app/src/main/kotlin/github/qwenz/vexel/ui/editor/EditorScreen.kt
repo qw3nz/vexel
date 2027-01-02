@@ -834,6 +834,7 @@ fun EditorScreen(state: EditorState, controller: AppController, onBack: () -> Un
             MoreAction(Ico.Screens, tr("screens")) { moreOpen = false; screensOpen = true },
             MoreAction(Ico.Multi, tr("multi_short"), active = state.multi) { moreOpen = false; state.multi = !state.multi },
             MoreAction(Ico.Key, tr("motion_title")) { moreOpen = false; dockOpen = false; panel = Panel.None; state.openMotion() },
+            MoreAction(Ico.Style, trOr("float_bar", "Плавающая панель"), active = !github.qwenz.vexel.ui.common.UiStyle.barHidden) { moreOpen = false; controller.updateFloatBarHidden(!github.qwenz.vexel.ui.common.UiStyle.barHidden) },
             MoreAction(Ico.Play, tr("play")) { startPreview() },
         )
         val dockGap = dockBounds?.let { with(density) { (rootHeight - it.top).toDp() } } ?: 96.dp

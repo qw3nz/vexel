@@ -605,6 +605,8 @@ private fun propRange(p: Prop, state: EditorState): ClosedFloatingPointRange<Flo
         Prop.OPACITY -> 0f..1f
         Prop.CORNER -> 0f..200f
         Prop.BLUR -> 0f..40f
+        Prop.THICKEN -> -20f..20f
+        Prop.SHADOW -> 0f..80f
         else -> 0f..m
     }
 }

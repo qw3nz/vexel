@@ -23,6 +23,8 @@ enum class Prop(val id: String, val numeric: Boolean) {
     OPACITY("op", true),   // множитель прозрачности 0..1
     CORNER("cr", true),    // скругление прямоугольника (абсолютное)
     BLUR("bl", true),      // размытие самого слоя (абсолютное)
+    THICKEN("tk", true),   // толщина фигуры или значка (абсолютная)
+    SHADOW("shb", true),   // размытие тени/свечения слоя (абсолютное)
     WIDTH("w", true),      // ширина слоя (абсолютная), левый край остаётся на месте
     HEIGHT("h", true),     // высота слоя (абсолютная), верхний край остаётся на месте
     FILL("fill", false),   // цвет заливки (абсолютный)
@@ -109,6 +111,8 @@ data class MotionDoc(
         if (n.kind != NodeKind.TEXT) { extra += Prop.WIDTH; extra += Prop.HEIGHT }
         if (n.kind != NodeKind.IMAGE) extra += Prop.FILL
         extra += Prop.BLUR
+        if (n.kind != NodeKind.TEXT) extra += Prop.THICKEN
+        extra += Prop.SHADOW
         return base + extra
     }
 
@@ -214,6 +218,7 @@ class Evaluator(private val doc: MotionDoc) {
     private class Xf {
         var dx = 0f; var dy = 0f; var sx = 1f; var sy = 1f; var rot = 0f; var op = 1f; var rx = 0f; var ry = 0f
         var corner: Float? = null; var blur: Float? = null; var fill: Int? = null
+        var thicken: Float? = null; var shadow: Float? = null
         var w: Float? = null; var h: Float? = null
     }
 
@@ -233,6 +238,8 @@ class Evaluator(private val doc: MotionDoc) {
                 Prop.OPACITY -> x.op = numberAt(tr, t, 1f).coerceIn(0f, 1f)
                 Prop.CORNER -> if (n != null) x.corner = numberAt(tr, t, n.corner).coerceAtLeast(0f)
                 Prop.BLUR -> if (n != null) x.blur = numberAt(tr, t, n.softBlur).coerceAtLeast(0f)
+                Prop.THICKEN -> if (n != null) x.thicken = numberAt(tr, t, n.thicken)
+                Prop.SHADOW -> if (n != null) x.shadow = numberAt(tr, t, n.shadowBlur).coerceAtLeast(0f)
                 Prop.WIDTH -> if (n != null) x.w = numberAt(tr, t, n.w).coerceAtLeast(0f)
                 Prop.HEIGHT -> if (n != null) x.h = numberAt(tr, t, n.h).coerceAtLeast(0f)
                 Prop.FILL -> if (n != null) x.fill = colorAt(tr, t, n.fill)
@@ -263,6 +270,7 @@ class Evaluator(private val doc: MotionDoc) {
         var shDy = n.shadowDy * s
         var corner = a.corner ?: (n.corner * s)
         var blur = a.blur ?: (n.softBlur * s)
+        var thicken = a.thicken ?: (n.thicken * s)
         val fill = a.fill ?: n.fill
 
         if (grp != null) {
@@ -278,12 +286,12 @@ class Evaluator(private val doc: MotionDoc) {
             rotX += g.rx; rotY += g.ry
             opacity *= g.op
             val gs = min(g.sx, g.sy)
-            stroke *= gs; fontSize *= gs; shBlur *= gs; shDx *= gs; shDy *= gs; corner *= gs; blur *= gs
+            stroke *= gs; fontSize *= gs; shBlur *= gs; shDx *= gs; shDy *= gs; corner *= gs; blur *= gs; thicken *= gs
         }
         return n.copy(
             x = cx - w / 2f, y = cy - h / 2f, w = w, h = h,
             rotation = rotation, rotX = rotX, rotY = rotY, opacity = opacity.coerceIn(0f, 1f), strokeWidth = stroke, fontSize = fontSize,
-            shadowBlur = shBlur, shadowDx = shDx, shadowDy = shDy, corner = corner, softBlur = blur, fill = fill,
+            shadowBlur = a.shadow ?: shBlur, shadowDx = shDx, shadowDy = shDy, corner = corner, softBlur = blur, fill = fill, thicken = thicken,
         )
     }
 

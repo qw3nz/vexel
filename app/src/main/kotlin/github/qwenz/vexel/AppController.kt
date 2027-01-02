@@ -228,6 +228,13 @@ class AppController(context: Context) {
     var figmaUi by androidx.compose.runtime.mutableStateOf(prefs.getBoolean("figma_ui", true).also { github.qwenz.vexel.ui.common.UiStyle.figma = it })
     var figmaLabels by androidx.compose.runtime.mutableStateOf(prefs.getBoolean("figma_labels", true).also { github.qwenz.vexel.ui.common.UiStyle.figmaLabels = it })
     fun updateFigmaLabels(on: Boolean) { figmaLabels = on; github.qwenz.vexel.ui.common.UiStyle.figmaLabels = on; prefs.edit().putBoolean("figma_labels", on).apply() }
+    var floatBarMini by mutableStateOf(prefs.getBoolean("bar_mini", false).also { github.qwenz.vexel.ui.common.UiStyle.barMini = it })
+    var floatBarHidden by mutableStateOf(prefs.getBoolean("bar_hidden", false).also { github.qwenz.vexel.ui.common.UiStyle.barHidden = it })
+    fun updateFloatBarHidden(on: Boolean) { floatBarHidden = on; github.qwenz.vexel.ui.common.UiStyle.barHidden = on; prefs.edit().putBoolean("bar_hidden", on).apply() }
+    private val barPosInit = Unit.also {
+        github.qwenz.vexel.ui.common.UiStyle.barDx = prefs.getFloat("bar_dx", 0f)
+        github.qwenz.vexel.ui.common.UiStyle.barDy = prefs.getFloat("bar_dy", 0f)
+    }
     fun updateFigmaUi(on: Boolean) { figmaUi = on; github.qwenz.vexel.ui.common.UiStyle.figma = on; prefs.edit().putBoolean("figma_ui", on).apply() }
     fun updatePanelScale(v: Float) { val s = v.coerceIn(0.7f, 1.15f); panelScale = s; github.qwenz.vexel.ui.common.UiStyle.panelScale = s; prefs.edit().putFloat("panel_scale", s).apply() }
     var labAi by mutableStateOf(prefs.getBoolean("lab_ai", false))

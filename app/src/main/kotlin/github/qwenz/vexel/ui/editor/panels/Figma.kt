@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -51,6 +52,7 @@ import github.qwenz.vexel.data.NodeKind
 import github.qwenz.vexel.data.levels
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import github.qwenz.vexel.i18n.tr
 import github.qwenz.vexel.i18n.trOr
 import github.qwenz.vexel.ui.common.GlassStyle
@@ -80,10 +82,12 @@ fun FloatingSelectionBar(
     onProps: () -> Unit,
     onEditText: (String) -> Unit,
 ) {
+    if (UiStyle.barHidden) return
     val box = state.selectionBox() ?: return
     val sel = state.selectedNodes()
     val d = LocalDensity.current.density
     val screenW = LocalConfiguration.current.screenWidthDp * d
+    val prefs = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("qwel", android.content.Context.MODE_PRIVATE)
     var size by remember { mutableStateOf(IntSize.Zero) }
     var boolMenu by remember { mutableStateOf(false) }
     var saveComp by remember { mutableStateOf(false) }
@@ -93,9 +97,9 @@ fun FloatingSelectionBar(
     val b = state.toScreen(Offset(box.r, box.b))
     val gap = 14f * d
     val margin = 8f * d
-    var x = (a.x + b.x) / 2f - size.width / 2f
-    var y = a.y - size.height - gap
-    if (y < topLimit) y = b.y + gap
+    var x = (a.x + b.x) / 2f - size.width / 2f + UiStyle.barDx * d
+    var y = a.y - size.height - gap + UiStyle.barDy * d
+    if (UiStyle.barDy == 0f && y < topLimit) y = b.y + gap
     y = y.coerceIn(topLimit, max(topLimit, bottomLimit - size.height))
     x = x.coerceIn(margin, max(margin, screenW - size.width - margin))
 
@@ -111,6 +115,22 @@ fun FloatingSelectionBar(
                 horizontalArrangement = Arrangement.spacedBy(0.dp), verticalAlignment = Alignment.CenterVertically,
             ) {
                 val single = sel.singleOrNull()
+                // ручка: тащить - двигать плашку, позиция запоминается
+                Box(
+                    Modifier.size(width = 26.dp, height = 36.dp).clip(CircleShape)
+                        .pointerInput(Unit) {
+                            detectDragGestures(
+                                onDrag = { ch, drag ->
+                                    ch.consume()
+                                    UiStyle.barDx += drag.x / d
+                                    UiStyle.barDy += drag.y / d
+                                },
+                                onDragEnd = { prefs.edit().putFloat("bar_dx", UiStyle.barDx).putFloat("bar_dy", UiStyle.barDy).apply() },
+                                onDragCancel = { prefs.edit().putFloat("bar_dx", UiStyle.barDx).putFloat("bar_dy", UiStyle.barDy).apply() },
+                            )
+                        },
+                    contentAlignment = Alignment.Center,
+                ) { QIcon(Ico.More, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 20.dp, modifier = Modifier.rotate(90f)) }
                 // крестик первым: снимает выделение, и плашка уходит
                 BarButton(Ico.Close, tr("close")) { state.clearSelection() }
                 if (single != null && single.kind == NodeKind.TEXT) BarButton(Ico.Edit, tr("edit")) { onEditText(single.id) }
@@ -129,6 +149,13 @@ fun FloatingSelectionBar(
                 BarButton(Ico.Cut, tr("cut")) { state.cutSelection() }
                 if (github.qwenz.vexel.data.Library.layers != null) BarButton(Ico.Paste, tr("paste")) { state.pasteLayers() }
                 BarButton(Ico.SaveComp, tr("comp_save_short")) { saveComp = true }
+                // компактная (только значки) и скрыть совсем (вернуть - в меню «Ещё»)
+                BarButton(if (UiStyle.barMini) Ico.ChevronDown else Ico.Minus, trOr("bar_mini", "Компактная")) {
+                    UiStyle.barMini = !UiStyle.barMini; prefs.edit().putBoolean("bar_mini", UiStyle.barMini).apply()
+                }
+                BarButton(Ico.EyeOff, trOr("bar_hide", "Скрыть панель")) {
+                    UiStyle.barHidden = true; prefs.edit().putBoolean("bar_hidden", true).apply()
+                }
             }
         }
     }
@@ -137,7 +164,7 @@ fun FloatingSelectionBar(
 /** Кнопка плавающей панели: значок с подписью (подписи включаются в настройках) или просто значок. */
 @Composable
 private fun BarButton(ico: Ico, label: String, onClick: () -> Unit) {
-    if (!UiStyle.figmaLabels) { QIconButton(ico, onClick, label = label, size = 40.dp, plain = true); return }
+    if (!UiStyle.figmaLabels || UiStyle.barMini) { QIconButton(ico, onClick, label = label, size = 36.dp, plain = true); return }
     val scheme = MaterialTheme.colorScheme
     if (UiStyle.glasmioOn) {
         github.qwenz.vexel.ui.common.GlasmioTap(onClick, Modifier.widthIn(min = 56.dp)) {

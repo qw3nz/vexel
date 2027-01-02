@@ -1404,5 +1404,10 @@
   "rec_end": "To end",
   "screen_drag_hint": "Drop at the right place",
   "slot_speed": "Speed",
-  "slot_reverse": "Reverse"
+  "slot_reverse": "Reverse",
+  "prop_tk": "Thickness",
+  "prop_shb": "Shadow",
+  "bar_mini": "Compact",
+  "bar_hide": "Hide bar",
+  "float_bar": "Floating bar"
 }

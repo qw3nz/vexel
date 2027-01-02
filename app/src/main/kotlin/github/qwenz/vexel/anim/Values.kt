@@ -10,6 +10,8 @@ fun MotionDoc.restNumber(t: Target, p: Prop): Float {
         Prop.SCALE, Prop.SCALE_X, Prop.SCALE_Y, Prop.OPACITY -> 1f
         Prop.CORNER -> n?.corner ?: 0f
         Prop.BLUR -> n?.softBlur ?: 0f
+        Prop.THICKEN -> n?.thicken ?: 0f
+        Prop.SHADOW -> n?.shadowBlur ?: 0f
         Prop.WIDTH -> n?.w ?: 0f
         Prop.HEIGHT -> n?.h ?: 0f
         else -> 0f
@@ -39,7 +41,7 @@ fun MotionDoc.shapeNow(t: Target, ms: Float): String {
 
 /** Кривая по умолчанию для нового ключа: движение - Emphasized, прозрачность и цвет - Standard, морфинг - пружина. */
 fun defaultCurveFor(p: Prop): Curve = when (p) {
-    Prop.OPACITY, Prop.FILL, Prop.BLUR -> CurvePresets.Standard
+    Prop.OPACITY, Prop.FILL, Prop.BLUR, Prop.SHADOW -> CurvePresets.Standard
     Prop.SHAPE -> CurvePresets.SpatialDefault
     else -> CurvePresets.Emphasized
 }
