@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -179,11 +180,15 @@ private fun BarButton(ico: Ico, label: String, onClick: () -> Unit) {
         }
         return
     }
+    // Material 3: цель касания кнопки плавающей панели не меньше 48dp, значок 24dp, подпись onSurfaceVariant
+    val m3 = UiStyle.modern
     Column(
-        Modifier.widthIn(min = 56.dp).clip(DsShape.control).clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp),
+        Modifier.widthIn(min = 56.dp).heightIn(min = 48.dp)
+            .clip(if (m3) CircleShape else DsShape.control).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        QIcon(ico, tint = scheme.onSurface, size = 22.dp)
+        QIcon(ico, tint = if (m3) scheme.onSurfaceVariant else scheme.onSurface, size = 24.dp)
         Text(label, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, maxLines = 1)
     }
 }

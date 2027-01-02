@@ -182,7 +182,9 @@ fun FilterChip(
         // Material 3: чипы filter - форма 8dp (corner-small) из шкалы; можно переопределить параметром
         androidx.compose.material3.FilterChip(
             selected = selected, onClick = onClick, label = label, modifier = modifier, enabled = enabled,
-            leadingIcon = leadingIcon, trailingIcon = trailingIcon, shape = shape ?: DsShape.chip,
+            leadingIcon = leadingIcon, trailingIcon = trailingIcon,
+            // Material 3 Expressive: у filter chip своя форма из темы (не выбран - small, выбран - full)
+            shape = shape ?: if (UiStyle.modern) androidx.compose.material3.FilterChipDefaults.shape else DsShape.chip,
         )
         return
     }

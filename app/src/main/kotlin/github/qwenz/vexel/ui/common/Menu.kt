@@ -110,9 +110,9 @@ fun VexelMenu(
             )
             UiStyle.modern -> DropdownMenu(
                 expanded = expanded, onDismissRequest = dismiss,
-                // Material 3: у меню форма extra-small (4dp), контейнер surfaceContainer, тональное возвышение 2
+                // Material 3: у меню форма extra-small (4dp), контейнер surfaceContainer, уровень 2 (3dp)
                 shape = MaterialTheme.shapes.extraSmall, containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                tonalElevation = 2.dp, shadowElevation = 0.dp, content = content,
+                tonalElevation = 0.dp, shadowElevation = 3.dp, content = content,
             )
             else -> DropdownMenu(
                 expanded = expanded, onDismissRequest = dismiss,

@@ -232,7 +232,15 @@ private fun MorePill(a: MoreAction, enabled: Boolean) {
             Modifier.padding(start = 16.dp, end = 20.dp, top = 12.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            QIcon(a.ico, tint = if (glassTinted) Color.White else scheme.primary, size = 22.dp)
+            // Material 3: значок в тональной кнопке - onSecondaryContainer/onSurfaceVariant, а не акцент
+            QIcon(
+                a.ico, size = 24.dp,
+                tint = when {
+                    glassTinted -> Color.White
+                    UiStyle.modern -> if (a.active) scheme.onSecondaryContainer else scheme.onSurfaceVariant
+                    else -> scheme.primary
+                },
+            )
             Text(a.label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
         }
     }

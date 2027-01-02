@@ -94,6 +94,28 @@ fun QIconButton(
         ) { QIcon(ico, tint = if (enabled) icon else icon.copy(alpha = 0.38f), fill = fill, size = if (size < 40.dp) 20.dp else 24.dp) }
         return
     }
+    if (UiStyle.modern) {
+        // Material 3 Expressive: визуальная кнопка-значок 40dp со значком 24dp, цель касания 48dp, state layer - родная волна.
+        // Выбранная (toggle) - primary/onPrimary, тональная - secondaryContainer/onSecondaryContainer, обычная - без заливки.
+        val scheme = MaterialTheme.colorScheme
+        val source = remember { MutableInteractionSource() }
+        val container by animateColorAsState(
+            when { selected -> scheme.primary; tonal -> scheme.secondaryContainer; else -> Color.Transparent },
+            animationSpec = Motion.effects(), label = "m3IconContainer",
+        )
+        val content = when { selected -> scheme.onPrimary; tonal -> scheme.onSecondaryContainer; else -> scheme.onSurfaceVariant }
+        Box(modifier.size(48.dp), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.size(40.dp).clip(CircleShape).background(container)
+                    .clickable(interactionSource = source, indication = LocalIndication.current, enabled = enabled, role = Role.Button, onClick = onClick)
+                    .semantics { if (label != null) contentDescription = label },
+                contentAlignment = Alignment.Center,
+            ) {
+                QIcon(ico, tint = if (enabled) content else content.copy(alpha = 0.38f), fill = fill, size = 24.dp)
+            }
+        }
+        return
+    }
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val modern = UiStyle.modern
@@ -222,7 +244,7 @@ private fun ColorSwatch(argb: Int, selected: Boolean, name: String, onClick: () 
         ) {
             if (content != null) content()
             else if (argb == 0) Canvas(Modifier.size(36.dp)) {
-                drawLine(Color(0xFFB3261E), Offset(size.width * 0.22f, size.height * 0.78f), Offset(size.width * 0.78f, size.height * 0.22f), 4f)
+                drawLine(scheme.error, Offset(size.width * 0.22f, size.height * 0.78f), Offset(size.width * 0.78f, size.height * 0.22f), 4f)
             }
         }
     }

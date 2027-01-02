@@ -601,7 +601,8 @@ fun EditorScreen(state: EditorState, controller: AppController, onBack: () -> Un
                     // Material 3: баннер подсказки - как снекбар, extra-small (4dp)
                     github.qwenz.vexel.ui.common.UiStyle.modern -> MaterialTheme.shapes.extraSmall
                     else -> RoundedCornerShape(20.dp)
-                }, color = MaterialTheme.colorScheme.inverseSurface, shadowElevation = 4.dp,
+                }, color = MaterialTheme.colorScheme.inverseSurface,
+                shadowElevation = if (github.qwenz.vexel.ui.common.UiStyle.modern) 0.dp else 4.dp,
                 modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 72.dp + winTop, start = 16.dp, end = 16.dp),
             ) {
                 Row(Modifier.padding(start = 18.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -625,7 +626,7 @@ fun EditorScreen(state: EditorState, controller: AppController, onBack: () -> Un
                 shadowElevation = if (github.qwenz.vexel.ui.common.UiStyle.modern) 0.dp else 4.dp,
             ) {
                 Text(
-                    state.flash.orEmpty(), Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                    state.flash.orEmpty(), Modifier.padding(horizontal = 16.dp, vertical = if (github.qwenz.vexel.ui.common.UiStyle.modern) 12.dp else 14.dp),
                     style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.inverseOnSurface,
                 )
             }
@@ -721,11 +722,12 @@ fun EditorScreen(state: EditorState, controller: AppController, onBack: () -> Un
                     // Material 3: панель - bottom sheet с большим скруглением (28dp) и тональным уровнем 2 (3dp);
                     // iOS оставляет свой squircle, Vexel - прежнее скругление с тенью
                     if (github.qwenz.vexel.ui.common.UiStyle.ios) github.qwenz.vexel.ui.common.SquircleShape(30.dp)
-                    else if (github.qwenz.vexel.ui.common.UiStyle.modern) MaterialTheme.shapes.extraLarge
+                    // Material 3 bottom sheet: скруглены только верхние углы (extra-large 28dp), контейнер surfaceContainerLow, уровень 1 (1dp)
+                    else if (github.qwenz.vexel.ui.common.UiStyle.modern) RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
                     else RoundedCornerShape(28.dp),
                     Modifier.fillMaxWidth().onGloballyPositioned { insertTarget = it.boundsInRoot() },
                     GlassStyle.Panel, classicColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    classicElevation = if (github.qwenz.vexel.ui.common.UiStyle.modern) 3.dp else 6.dp,
+                    classicElevation = if (github.qwenz.vexel.ui.common.UiStyle.modern) 1.dp else 6.dp,
                 ) {
                     val panelBody: @Composable () -> Unit = {
                         when (panel) {
