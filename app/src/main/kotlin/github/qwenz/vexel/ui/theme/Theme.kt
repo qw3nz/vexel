@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.sp
 fun isDarkMode(mode: Int, system: Boolean): Boolean = when (mode) { 1, 4 -> false; 2, 3 -> true; else -> system }
 
 /** Акцент: 0 - Vexel, 1 - динамический, 2 - свой цвет [seed]. Для AMOLED режимов (3, 4) поверхности заменяются на чистые. */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun QwelTheme(themeMode: Int, accent: Int, seed: Int, uiFont: String, ios: Boolean = false, mono: Boolean = false, flat: Boolean = false, clean: Boolean = false, content: @Composable () -> Unit) {
     val dark = isDarkMode(themeMode, isSystemInDarkTheme())
@@ -48,17 +47,11 @@ fun QwelTheme(themeMode: Int, accent: Int, seed: Int, uiFont: String, ios: Boole
     androidx.compose.runtime.CompositionLocalProvider(
         androidx.compose.foundation.LocalOverscrollFactory provides (if (ios) null else androidx.compose.foundation.LocalOverscrollFactory.current),
     ) {
-        val shapes = if (flat) FlatShapes else if (ios) IosShapes else QwelShapes
-        if (m3) {
-            // Material 3 Expressive по скиллу: MaterialExpressiveTheme + MotionScheme.expressive() + стандартные
-            // Shapes() и Typography() (Roboto, 15 базовых и 15 emphasized стилей) без своих подмен.
-            androidx.compose.material3.MaterialExpressiveTheme(
-                colorScheme = scheme, motionScheme = androidx.compose.material3.MotionScheme.expressive(),
-                shapes = androidx.compose.material3.Shapes(), typography = typography, content = content,
-            )
-        } else {
-            MaterialTheme(colorScheme = scheme, typography = typography, shapes = shapes, content = content)
-        }
+        // Material 3: стандартные Shapes() и Typography() из темы Google (Roboto, 15 базовых и 15 emphasized стилей).
+        // MaterialExpressiveTheme и MotionScheme в material3 1.4.0 ещё internal, поэтому экспрессивный моушен даёт
+        // объект Motion (spatial 0.8/380, effects 1.0/1600 - ровно значения MotionScheme.expressive из скилла).
+        val shapes = if (m3) androidx.compose.material3.Shapes() else if (flat) FlatShapes else if (ios) IosShapes else QwelShapes
+        MaterialTheme(colorScheme = scheme, typography = typography, shapes = shapes, content = content)
     }
 }
 

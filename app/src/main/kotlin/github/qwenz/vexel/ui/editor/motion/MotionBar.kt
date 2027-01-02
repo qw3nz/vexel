@@ -67,7 +67,8 @@ internal fun BarIcon(
     enabled: Boolean = true,
     selected: Boolean = false,
 ) {
-    if (github.qwenz.vexel.ui.common.UiStyle.glasmioOn) {
+    // Glasmio и Material 3: общая кнопка-значок (в M3 - визуал 40dp, цель 48dp, значок 24dp, выбранная primary)
+    if (github.qwenz.vexel.ui.common.UiStyle.glasmioOn || github.qwenz.vexel.ui.common.UiStyle.modern) {
         github.qwenz.vexel.ui.common.QIconButton(ico, onClick, label = label, enabled = enabled, selected = selected, size = 40.dp)
         return
     }

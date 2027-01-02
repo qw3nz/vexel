@@ -625,7 +625,7 @@ private fun RecordPanel(state: EditorState, slot: MotionSlot) {
         Modifier.fillMaxWidth().clip(adaptiveShape(14.dp)).background(c.errorContainer).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Box(Modifier.size(12.dp).clip(CircleShape).background(Color(0xFFE5484D)))
+        Box(Modifier.size(12.dp).clip(CircleShape).background(c.error))
         Text(
             if (live) trOr("rec_live_hint", "Коснитесь холста и ведите: путь и скорость запишутся. Отпустите, чтобы закончить.")
             else trOr("rec_pose_hint", "Двигайте слой пальцем по холсту, двумя пальцами - размер и поворот. Потом сдвиньте время и повторите."),
