@@ -1401,5 +1401,8 @@
   "curve_custom": "Custom curve",
   "curve_for_slot": "Curve applies to all keys in the slot",
   "curve_for_key": "Curve from this key to the next",
-  "rec_end": "To end"
+  "rec_end": "To end",
+  "screen_drag_hint": "Drop at the right place",
+  "slot_speed": "Speed",
+  "slot_reverse": "Reverse"
 }

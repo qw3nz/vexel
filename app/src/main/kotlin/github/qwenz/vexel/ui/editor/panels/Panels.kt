@@ -384,9 +384,10 @@ private fun Tile(modifier: Modifier, onClick: () -> Unit, content: @Composable (
 
 @Composable
 private fun BasicTile(label: String, ico: Ico, modifier: Modifier, onClick: () -> Unit) {
-    Tile(modifier.height(88.dp), onClick) {
+    val m3 = UiStyle.modern
+    Tile(modifier.height(if (m3) 72.dp else 88.dp), onClick) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            QIcon(ico, tint = MaterialTheme.colorScheme.primary, size = 28.dp)
+            QIcon(ico, tint = MaterialTheme.colorScheme.primary, size = if (m3) 24.dp else 28.dp)
             Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -397,7 +398,7 @@ private fun ShapeTile(def: ShapeDef, modifier: Modifier, onClick: () -> Unit) {
     val color = MaterialTheme.colorScheme.primary
     Tile(modifier.aspectRatio(1f), onClick) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Canvas(Modifier.size(44.dp)) {
+            Canvas(Modifier.size(if (UiStyle.modern) 36.dp else 44.dp)) {
                 drawPath(def.cubics.appendTo(Path(), 0f, 0f, size.width, size.height), color)
             }
             Text(
@@ -412,10 +413,11 @@ private fun ShapeTile(def: ShapeDef, modifier: Modifier, onClick: () -> Unit) {
 private fun ComponentTile(c: ComponentDef, tone: Tone, modifier: Modifier, onClick: () -> Unit) {
     // Сборка читает и разбирает SVG иконок: 80 плиток разом на главном потоке подвешивали слабые телефоны
     val nodes by produceState<List<Node>?>(PreviewCache.peek(c, tone), c, tone) { value = PreviewCache.get(c, tone) }
-    Tile(modifier.height(96.dp), onClick) {
+    val m3 = UiStyle.modern
+    Tile(modifier.height(if (m3) 82.dp else 96.dp), onClick) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val appear by androidx.compose.animation.core.animateFloatAsState(if (nodes != null) 1f else 0f, androidx.compose.animation.core.tween(200), label = "prev")
-            Canvas(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 12.dp).graphicsLayer { alpha = appear }) {
+            Canvas(Modifier.fillMaxWidth().height(if (m3) 42.dp else 52.dp).padding(horizontal = 12.dp).graphicsLayer { alpha = appear }) {
                 val s = min(size.width / c.w, size.height / c.h).coerceAtMost(1f)
                 translate((size.width - c.w * s) / 2f, (size.height - c.h * s) / 2f) {
                     scale(s, s, Offset.Zero) { nodes?.let { drawNodes(it) } }

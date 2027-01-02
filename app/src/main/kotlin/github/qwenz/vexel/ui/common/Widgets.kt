@@ -138,7 +138,8 @@ fun QIconButton(
             .semantics { if (label != null) contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        QIcon(ico, tint = if (enabled) content else content.copy(alpha = 0.38f), fill = fill, size = if (modern && size < 48.dp) size else 24.dp)
+        // Material 3: значок всегда 24dp (20dp у совсем маленьких кнопок), а не во всю кнопку
+        QIcon(ico, tint = if (enabled) content else content.copy(alpha = 0.38f), fill = fill, size = if (modern) (if (size < 40.dp) 20.dp else 24.dp) else 24.dp)
     }
 }
 

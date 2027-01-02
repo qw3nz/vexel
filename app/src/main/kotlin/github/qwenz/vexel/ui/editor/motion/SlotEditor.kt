@@ -138,7 +138,17 @@ private fun SlotTiming(state: EditorState, slot: MotionSlot, onExact: () -> Unit
             state.updateSlot(slot.id, "ln:${slot.id}") { it.resized(it.len + d) }
         }
     }
-
+    if (!slot.isEmpty) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(trOr("slot_speed", "Скорость"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        for (k in listOf(0.5f, 2f)) FilterChip(selected = false, onClick = {
+            state.updateSlot(slot.id, "sp:${slot.id}") { it.resized((it.len * k).roundToInt()) }
+        }, label = { Text(if (k < 1f) "×0.5" else "×2") })
+        FilterChip(selected = false, onClick = {
+            state.updateSlot(slot.id) { s ->
+                s.copy(tracks = s.tracks.map { t -> t.copy(keys = t.keys.map { it.copy(t = (s.len - it.t).coerceAtLeast(0)) }.sortedBy { it.t }) })
+            }
+        }, label = { Text(trOr("slot_reverse", "Развернуть")) })
+    }
 }
 
 private fun startRecord(state: EditorState, slot: MotionSlot, mode: Int) {
